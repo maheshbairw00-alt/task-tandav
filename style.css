@@ -238,3 +238,27 @@ input,select{font:inherit}
 .mg.n{background:linear-gradient(120deg,#6366f1,#06b6d4)}.mg.b{background:linear-gradient(120deg,#16a34a,#a3e635)}.mg.l{background:linear-gradient(120deg,#f59e0b,#ef4444 60%,#7c3aed)}
 
 .mgframe{position:fixed;inset:0;z-index:99999;background:#000}.mgframe iframe{width:100%;height:100%;border:0;display:block}
+
+/* Masti गेम की जानकारी वाला पेज */
+.mginfo{position:fixed;inset:0;z-index:99998;background:#0d1020;color:#fff;overflow:auto;font-family:inherit}
+.mi-hero{position:relative;height:230px;padding:56px 18px 0;overflow:hidden;box-sizing:border-box}
+.mi-hero:before{content:"";position:absolute;inset:-30%;background:radial-gradient(circle at 80% 20%,rgba(255,255,255,.3),transparent 40%);animation:mzdrift 9s ease-in-out infinite alternate}
+.mi-hero.a{background:linear-gradient(135deg,#ff7a18,#e11d48 60%,#7c1d6f)}.mi-hero.c{background:linear-gradient(135deg,#ec4899,#a855f7 60%,#4c1d95)}.mi-hero.n{background:linear-gradient(135deg,#6366f1,#06b6d4 70%,#0e3a6b)}.mi-hero.b{background:linear-gradient(135deg,#16a34a,#a3e635 70%,#166534)}.mi-hero.l{background:linear-gradient(135deg,#f59e0b,#ef4444 55%,#7c3aed)}
+.mi-back{position:absolute;top:14px;left:14px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.3);color:#fff;font-size:22px;z-index:3}
+.mi-hr{position:relative;display:flex;align-items:center;gap:16px;margin-top:20px;animation:mienter .5s ease both}
+.mi-hr svg{width:84px;height:84px;flex:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4));animation:mzfloat 3s ease-in-out infinite}
+.mi-hr h1{margin:0;font-size:28px}.mi-hr p{margin:4px 0 0;font-size:13px;opacity:.92}
+@keyframes mienter{from{opacity:0;transform:translateY(14px)}}
+.mi-body{position:relative;padding:0 16px 30px;margin-top:-34px}
+.mi-card{background:#1b1f38;border:1px solid #2a2f52;border-radius:20px;padding:16px;margin-bottom:12px;animation:mienter .5s ease both}
+.mi-card h3{margin:0 0 10px;font-size:16px;color:#ffe27a}
+.mi-big{display:flex;align-items:center;gap:12px;background:linear-gradient(120deg,#7b2ff7,#2f6df7);border-radius:16px;padding:14px}
+.mi-c{font-size:34px;font-weight:800;color:#ffe27a}.mi-big small{display:block;opacity:.85;font-size:12.5px}
+.mi-lv{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14.5px}.mi-lv span{font-weight:700}.mi-lv i{flex:1;border-bottom:1px dashed #3a4070}.mi-lv b{color:#ffe27a;background:rgba(255,226,122,.12);padding:3px 11px;border-radius:12px}
+.mi-more{text-align:center;color:#9aa0c8;font-size:13px;padding-top:4px}
+.mi-card ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.7;color:#cfd3f0}
+.mi-prog{margin-top:10px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.07);font-size:13.5px}.mi-prog b{color:#ffe27a}
+.mi-play{width:100%;border:0;padding:15px;border-radius:16px;font-weight:800;font-size:18px;background:linear-gradient(120deg,#ffe27a,#ffab1f);color:#4a2500;box-shadow:0 5px 0 #a85f00,0 10px 24px rgba(255,171,31,.4);animation:mipulse 2s ease-in-out infinite}
+.mi-play:active{transform:translateY(3px);box-shadow:0 1px 0 #a85f00}
+@keyframes mipulse{50%{filter:brightness(1.1)}}
+.mi-list{max-height:330px;overflow-y:auto;padding-right:6px;margin-right:-4px;-webkit-overflow-scrolling:touch}.mi-more{margin-top:6px}

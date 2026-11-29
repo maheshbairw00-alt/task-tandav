@@ -111,11 +111,11 @@ const $ = (i) => document.getElementById(i);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* Masti Zone: हर खेल की फ़ाइल games/ फ़ोल्डर में है और ऐप के अंदर फ़ुल स्क्रीन में खुलती है */
 const MASTI = [
-  { n: 'Arrow Masti', k: 'a', file: 'games/arrow-masti.html', link: '', svg: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#fff" opacity=".95"/><circle cx="32" cy="32" r="20" fill="#e11d48"/><circle cx="32" cy="32" r="12" fill="#fff"/><circle cx="32" cy="32" r="5" fill="#ff7a18"/><path d="M8 56L33 31" stroke="#1b1b2f" stroke-width="4" stroke-linecap="round"/><path d="M8 56l1-10 9 9z" fill="#1b1b2f"/></svg>' },
-  { n: 'Candy Masti', k: 'c', file: 'games/candy-masti.html', link: '', svg: '<svg viewBox="0 0 64 64"><path d="M4 22l14 10L4 42z" fill="#fff"/><path d="M60 22L46 32l14 10z" fill="#fff"/><ellipse cx="32" cy="32" rx="19" ry="17" fill="#fff"/><ellipse cx="32" cy="32" rx="15" ry="13" fill="#ec4899"/><path d="M22 22c8 2 14 10 20 20" stroke="#fff" stroke-width="5" opacity=".85"/></svg>' },
-  { n: 'Number Masti', k: 'n', file: 'games/number-masti.html', link: '', svg: '<svg viewBox="0 0 64 64"><polygon points="32,3 58,18 58,46 32,61 6,46 6,18" fill="#fff"/><polygon points="32,10 52,21 52,43 32,54 12,43 12,21" fill="#4f46e5"/><text x="32" y="43" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">7</text></svg>' },
-  { n: 'Bandar Masti', k: 'b', file: 'games/bandar-masti.html', link: '', svg: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#fff"/><circle cx="32" cy="32" r="23" fill="#15803d"/><circle cx="20" cy="30" r="6" fill="#fff"/><circle cx="44" cy="30" r="6" fill="#fff"/><circle cx="20" cy="30" r="2.6" fill="#15803d"/><circle cx="44" cy="30" r="2.6" fill="#15803d"/><path d="M20 44q12 9 24 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="8" cy="30" r="5" fill="#fff"/><circle cx="56" cy="30" r="5" fill="#fff"/></svg>' },
-  { n: 'Ludo Masti', k: 'l', file: 'games/ludo-masti.html', link: '', svg: '<svg viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="13" fill="#fff"/><circle cx="20" cy="20" r="5.5" fill="#ef4444"/><circle cx="44" cy="20" r="5.5" fill="#f59e0b"/><circle cx="32" cy="32" r="5.5" fill="#7c3aed"/><circle cx="20" cy="44" r="5.5" fill="#16a34a"/><circle cx="44" cy="44" r="5.5" fill="#06b6d4"/></svg>' }
+  { n: 'Arrow Masti', gid: 'arrow', tag: 'दिमाग़ लगाओ, रास्ता बनाओ', k: 'a', file: 'games/arrow-masti.html', link: '', svg: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#fff" opacity=".95"/><circle cx="32" cy="32" r="20" fill="#e11d48"/><circle cx="32" cy="32" r="12" fill="#fff"/><circle cx="32" cy="32" r="5" fill="#ff7a18"/><path d="M8 56L33 31" stroke="#1b1b2f" stroke-width="4" stroke-linecap="round"/><path d="M8 56l1-10 9 9z" fill="#1b1b2f"/></svg>' },
+  { n: 'Candy Masti', gid: 'candy', tag: 'मीठे धमाके, बड़े स्कोर', k: 'c', file: 'games/candy-masti.html', link: '', svg: '<svg viewBox="0 0 64 64"><path d="M4 22l14 10L4 42z" fill="#fff"/><path d="M60 22L46 32l14 10z" fill="#fff"/><ellipse cx="32" cy="32" rx="19" ry="17" fill="#fff"/><ellipse cx="32" cy="32" rx="15" ry="13" fill="#ec4899"/><path d="M22 22c8 2 14 10 20 20" stroke="#fff" stroke-width="5" opacity=".85"/></svg>' },
+  { n: 'Number Masti', gid: 'guess', tag: 'सही अंदाज़ा, बड़ा इनाम', k: 'n', file: 'games/number-masti.html', link: '', svg: '<svg viewBox="0 0 64 64"><polygon points="32,3 58,18 58,46 32,61 6,46 6,18" fill="#fff"/><polygon points="32,10 52,21 52,43 32,54 12,43 12,21" fill="#4f46e5"/><text x="32" y="43" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">7</text></svg>' },
+  { n: 'Bandar Masti', gid: 'jump', tag: 'कूदो, बचो, आगे बढ़ो', k: 'b', file: 'games/bandar-masti.html', link: '', svg: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#fff"/><circle cx="32" cy="32" r="23" fill="#15803d"/><circle cx="20" cy="30" r="6" fill="#fff"/><circle cx="44" cy="30" r="6" fill="#fff"/><circle cx="20" cy="30" r="2.6" fill="#15803d"/><circle cx="44" cy="30" r="2.6" fill="#15803d"/><path d="M20 44q12 9 24 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="8" cy="30" r="5" fill="#fff"/><circle cx="56" cy="30" r="5" fill="#fff"/></svg>' },
+  { n: 'Ludo Masti', gid: 'ludo', tag: 'चाल चलो, बाज़ी जीतो', k: 'l', file: 'games/ludo-masti.html', link: '', svg: '<svg viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="13" fill="#fff"/><circle cx="20" cy="20" r="5.5" fill="#ef4444"/><circle cx="44" cy="20" r="5.5" fill="#f59e0b"/><circle cx="32" cy="32" r="5.5" fill="#7c3aed"/><circle cx="20" cy="44" r="5.5" fill="#16a34a"/><circle cx="44" cy="44" r="5.5" fill="#06b6d4"/></svg>' }
 ];
 function openMasti(g) {
   if (document.getElementById('mgFrame')) return;
@@ -124,6 +124,35 @@ function openMasti(g) {
   const close = () => { try { fr.src = 'about:blank'; } catch (e) {} w.remove(); };
   fr.onload = () => { try { if (fr.contentWindow && fr.contentWindow.location.href.indexOf('about:blank') < 0) fr.contentWindow.MastiApp = { close }; } catch (e) {} };
   w.appendChild(fr); document.body.appendChild(w);
+}
+const MASTI_MAX = 200, MASTI_COIN = 1;
+/* गेम किसी लेवल को पहली बार पूरा करे तो यही फ़ंक्शन चलता है: हर (गेम, लेवल) पर सिर्फ़ एक बार MASTI_COIN Coin जुड़ता है */
+function mastiCoin(gid, lv) {
+  try {
+    const u = api.currentUser(); lv = Number(lv);
+    if (!u || !/^[a-z]+$/.test(String(gid)) || !(lv >= 1 && lv <= MASTI_MAX)) return false;
+    u.mastiLv = u.mastiLv || {}; const k = gid + ':' + lv; if (u.mastiLv[k]) return false;
+    u.mastiLv[k] = 1; u.coins = (u.coins || 0) + MASTI_COIN; u.earned = (u.earned || 0) + MASTI_COIN;
+    u.ledger = u.ledger || []; u.ledger.unshift({ id: 'TXM' + Date.now().toString(36).toUpperCase() + lv, type: 'Masti Level Reward', coins: MASTI_COIN, at: new Date().toISOString(), ref: gid + ' L' + lv });
+    api.saveUser(u); return true;
+  } catch (e) { return false; }
+}
+function openMastiInfo(i) {
+  const g = MASTI[i]; if (!g || document.getElementById('mgInfo')) return;
+  const u = api.currentUser() || {}, done = Object.keys(u.mastiLv || {}).filter((k) => k.indexOf(g.gid + ':') === 0).length;
+  const rows = Array.from({ length: MASTI_MAX }, (_, k) => k + 1).map((n) => `<div class="mi-lv"><span>लेवल ${n}</span><i></i><b>+${MASTI_COIN} Coin</b></div>`).join('');
+  const w = document.createElement('div'); w.id = 'mgInfo'; w.className = 'mginfo';
+  w.innerHTML = `<div class="mi-hero ${g.k}"><button class="mi-back" id="miBack">‹</button><div class="mi-hr">${g.svg}<div><h1>${g.n}</h1><p>${g.tag}</p></div></div></div>
+  <div class="mi-body">
+    <div class="mi-card"><div class="mi-big"><div class="mi-c">${MASTI_COIN}</div><div><b>Coin हर लेवल पर</b><small>100 Coins = ₹1</small></div></div></div>
+    <div class="mi-card"><h3>लेवल के हिसाब से इनाम</h3><div class="mi-list">${rows}</div><div class="mi-more">लेवल 1 से ${MASTI_MAX} तक, हर लेवल पर ${MASTI_COIN} Coin</div></div>
+    <div class="mi-card"><h3>ज़रूरी बातें</h3><ul><li>हर लेवल पर Coin सिर्फ़ पहली बार पूरा करने पर मिलेगा।</li><li>Coins सीधे आपके वॉलेट में जुड़ जाएँगे।</li><li>एक गेम से ज़्यादा से ज़्यादा ${MASTI_MAX * MASTI_COIN} Coins।</li></ul>
+      <div class="mi-prog">अब तक इस गेम से: <b>${done * MASTI_COIN}</b> / ${MASTI_MAX * MASTI_COIN} Coins</div></div>
+    <button class="mi-play" id="miPlay">▶ खेलना शुरू करें</button>
+  </div>`;
+  document.body.appendChild(w);
+  document.getElementById('miBack').onclick = () => w.remove();
+  document.getElementById('miPlay').onclick = () => { w.remove(); openMasti(g); };
 }
 const go = (v) => { if (location.hash === '#' + v) route(); else location.hash = v; };
 const MAX_CAPTCHA = 10;
@@ -357,7 +386,7 @@ function viewHome() {
   $('cal').onclick = (e) => { e.preventDefault(); openCal(); };
   $('startCaptcha').onclick = () => go('captcha');
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
-  document.querySelectorAll('[data-mz]').forEach(b => b.onclick = () => { const g = MASTI[Number(b.dataset.mz)]; if (g.file) openMasti(g); else if (g.link) window.open(g.link, '_blank'); else toast('अभी उपलब्ध नहीं है।'); });
+  document.querySelectorAll('[data-mz]').forEach(b => b.onclick = () => { const g = MASTI[Number(b.dataset.mz)]; if (g.file) openMastiInfo(Number(b.dataset.mz)); else if (g.link) window.open(g.link, '_blank'); else toast('अभी उपलब्ध नहीं है।'); });
   $('homeWd').onclick = () => { walletSheet = 'withdraw'; go('wallet'); };
   $('homeHist').onclick = () => { walletTab = 'history'; go('wallet'); };
   $('logoutBtn').onclick = () => { if (confirm('Logout करना है?')) { api.logout(); go('login'); } };
