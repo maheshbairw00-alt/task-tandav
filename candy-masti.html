@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Candy Masti</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" media="print" onload="this.media='all'">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Baloo 2',system-ui,sans-serif;color:#fff;background:var(--bg2);display:flex;justify-content:center;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}
+#app{position:relative;width:100%;max-width:480px;height:100vh;height:100dvh;background:radial-gradient(120% 70% at 50% 0%,var(--bg1),var(--bg2) 75%);overflow:hidden}
+.orb{position:absolute;border-radius:50%;background:radial-gradient(circle,var(--accent),transparent 68%);opacity:.18;width:260px;height:260px;animation:drift 12s ease-in-out infinite alternate;will-change:transform;pointer-events:none}
+.orb+.orb{right:-90px;bottom:-40px;animation-delay:-6s}
+@keyframes drift{to{transform:translate(60px,70px) scale(1.25)}}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;padding:14px;animation:enter .32s ease both}
+@keyframes enter{from{opacity:0;transform:translateY(18px)}}
+button{font:700 16px 'Baloo 2',system-ui,sans-serif;color:#fff;border:1px solid #ffffff33;border-radius:16px;padding:11px 10px;background:linear-gradient(#ffffff2e,#ffffff12);box-shadow:0 4px 0 #0005,inset 0 1px 0 #ffffff40;transition:transform .08s,box-shadow .08s;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
+button:disabled{opacity:.4}
+button.gold{background:linear-gradient(#ffe27a,#ffab1f);color:#4a2500;border-color:#fff3bd;box-shadow:0 5px 0 #a85f00,0 10px 24px #ffab1f55,inset 0 2px 0 #fff8}
+.big{font-size:24px;padding:15px;flex:none;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{filter:brightness(1.12);scale:1.025}}
+.glass{background:#ffffff14;border:1px solid #ffffff26;border-radius:22px;box-shadow:0 10px 30px #0004,inset 0 1px 0 #ffffff26}
+.hero{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.logo{width:132px;height:132px;border-radius:36px;display:grid;place-items:center;font-size:72px;background:linear-gradient(145deg,var(--accent),var(--accent2));box-shadow:0 18px 40px #0006,inset 0 3px 0 #fff6,inset 0 -8px 0 #0003;animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-12px) rotate(3deg)}}
+.hero h1{font-size:42px;font-weight:800;line-height:1.35;text-shadow:0 4px 0 #0005}.hero p{opacity:.75}
+.stats{display:flex;gap:8px}.stats div{flex:1;padding:8px 4px;text-align:center}.stats b{display:block;font-size:22px;color:#ffe27a}.stats small{opacity:.75}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.hintbar{padding:8px 8px 8px 14px}.hintbar button{flex:none;font-size:14px}
+header{display:flex;gap:8px;align-items:center}header>div{flex:1;line-height:1.25}header h2{font-size:19px}header small{opacity:.75;font-size:12px}
+.icon{flex:none;width:44px;height:44px;padding:0;font-size:18px}
+.hud>div{padding:5px;text-align:center;line-height:1.25}.hud small{display:block;font-size:11px;opacity:.7}.hud b{font-size:18px}
+#score{color:#ffe27a;display:inline-block}.bump{animation:bump .35s}@keyframes bump{40%{transform:scale(1.4)}}
+#area{flex:1;min-height:0;padding:10px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+nav{display:flex;gap:8px}nav button{flex:1;font-size:14px}
+.tipline{text-align:center;font-size:13px;opacity:.85}
+.levels{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:9px;padding:4px 2px 12px;align-content:start}
+.levels button{aspect-ratio:1;padding:0;font-size:18px;line-height:1.1}.levels small{display:block;font-size:10px;color:#ffe27a;min-height:12px}
+#modal{position:absolute;inset:0;background:#05030fcc;display:none;align-items:center;justify-content:center;padding:24px;z-index:9}
+#box{width:100%;max-width:330px;padding:24px;text-align:center;display:flex;flex-direction:column;gap:13px;border-radius:28px;background:linear-gradient(var(--bg1),var(--bg2));border:2px solid #ffffff40;box-shadow:0 30px 60px #000a;animation:pop .35s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.stars{font-size:46px;display:flex;justify-content:center;gap:8px}.stars span{color:#ffffff30}.stars span.on{color:#ffd23f;text-shadow:0 0 18px #ffb300;animation:pop .5s cubic-bezier(.2,1.8,.4,1) both}
+.total{font-size:34px;font-weight:800;color:#ffe27a}
+.ring{width:80px;height:80px;margin:auto;border-radius:50%;border:7px solid #fff3;border-top-color:#ffd23f;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:10;width:100%;height:100%}
+.float{position:absolute;z-index:8;font-weight:800;font-size:22px;color:#ffe27a;text-shadow:0 2px 4px #000c;pointer-events:none;animation:rise .8s ease-out forwards;translate:-50% -50%}
+@keyframes rise{to{transform:translateY(-55px);opacity:0}}
+.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+@media (prefers-reduced-motion:reduce){.orb,.logo,.big{animation:none}}
+</style></head><body>
+<div id="app"><i class="orb"></i><i class="orb"></i><div id="modal"><div id="box"></div></div><canvas id="fx"></canvas></div>
+<script>
+const CW=7,CH=8,ICONS=['🍬','🍭','🍫','🍩','🍪','🧁'];
+const candyCfg=n=>({colors:n<=15?4:n<=50?5:6,moves:25,goal:n<=15?90+(n-1)*6:n<=50?80+Math.round((n-16)*1.3):n<=100?Math.round(78+(n-51)*.4):98+Math.round((n-100)*.1)});
+function matches(b){const m=new Set();
+ for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){const i=y*CW+x,v=b[i];
+  if(x<CW-2&&b[i+1]===v&&b[i+2]===v)m.add(i).add(i+1).add(i+2);
+  if(y<CH-2&&b[i+CW]===v&&b[i+2*CW]===v)m.add(i).add(i+CW).add(i+2*CW)}
+ return m}
+const swap=(b,i,j)=>{[b[i],b[j]]=[b[j],b[i]]};
+function findMove(b){let best=null;for(let i=0;i<CW*CH;i++)for(const j of[i%CW<CW-1?i+1:-1,i+CW<CW*CH?i+CW:-1]){if(j<0)continue;swap(b,i,j);const s=matches(b).size;swap(b,i,j);if(s&&(!best||s>best[2]))best=[i,j,s]}return best}
+function newBoard(c){let b;do{b=Array.from({length:CW*CH},()=>rand(c))}while(matches(b).size||!findMove(b));return b}
+function collapse(b,c){let got=0,m;while((m=matches(b)).size){got+=m.size;
+  for(let x=0;x<CW;x++){const col=[];for(let y=CH-1;y>=0;y--)if(!m.has(y*CW+x))col.push(b[y*CW+x]);for(let y=CH-1,k=0;y>=0;y--,k++)b[y*CW+x]=k<col.length?col[k]:rand(c)}}return got}
+
+// one cascade step at a time, remembering where each candy came from so it can fall smoothly
+function cascade(b,colors){const steps=[];let m;while((m=matches(b)).size){const from=new Array(CW*CH),gone=[...m];
+  for(let x=0;x<CW;x++){const keep=[];for(let y=CH-1;y>=0;y--)if(!m.has(y*CW+x))keep.push([b[y*CW+x],y]);const fresh=CH-keep.length;
+   for(let y=CH-1,k=0;y>=0;y--,k++){const i=y*CW+x;if(k<keep.length){b[i]=keep[k][0];from[i]=keep[k][1]}else{b[i]=rand(colors);from[i]=y-fresh}}}
+  steps.push({gone,from,board:b.slice()})}return steps}
+const HUE=['#ff4d6d','#ffb01f','#37d67a','#3fa9ff','#b45cff','#ff7a2f'];
+const SHAPE=['<circle cx="50" cy="50" r="40"/>','<rect x="13" y="13" width="74" height="74" rx="22"/>','<path d="M50 8L90 50 50 92 10 50Z" stroke-width="10" stroke-linejoin="round"/>','<path d="M50 8C68 36 86 48 86 64a36 28 0 01-72 0C14 48 32 36 50 8Z"/>','<path d="M50 10L63 36 91 40 71 60 76 89 50 75 24 89 29 60 9 40 37 36Z" stroke-width="11" stroke-linejoin="round"/>','<path d="M28 14H72L92 50 72 86H28L8 50Z" stroke-width="8" stroke-linejoin="round"/>'];
+const art=v=>`<svg viewBox="0 0 100 100"><g fill="url(#c${v})" stroke="url(#c${v})">${SHAPE[v]}</g><ellipse cx="40" cy="34" rx="15" ry="8" fill="#fff" opacity=".55" transform="rotate(-25 40 34)"/></svg>`;
+const DEFS='<svg width="0" height="0" style="position:absolute"><defs>'+HUE.map((c,i)=>`<radialGradient id="c${i}" gradientUnits="userSpaceOnUse" cx="38" cy="30" r="75"><stop offset="0" stop-color="#fff"/><stop offset=".28" stop-color="${c}"/><stop offset="1" stop-color="${c}" /></radialGradient>`).join('')+'</defs></svg>';
+const GAME={id:'candy',name:'Candy Masti',icon:'🍬',tag:'मीठे धमाके, बड़े स्कोर',overText:'चालें ख़त्म!',
+ theme:['#8a1f7a','#2a0a35','#ff6fb5','#ff9a3d'],
+ css:`.pit{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.field{position:relative;overflow:hidden;border-radius:14px;touch-action:none}
+ .cell{position:absolute;width:14.2857%;height:12.5%;border-radius:12px;background:#ffffff0f;box-shadow:inset 0 0 0 2px #2a0a3566}
+ .candy{position:absolute;left:0;top:0;width:14.2857%;height:12.5%;padding:3px;transition:transform .22s cubic-bezier(.35,1.35,.55,1);cursor:pointer}.candy svg{width:100%;height:100%;display:block;transition:scale .2s,opacity .2s}
+ .candy.sel svg{scale:1.16}.candy.sel,.candy.tip{background:#ffffff33;border-radius:14px}.candy.tip svg{animation:wob .45s infinite alternate}@keyframes wob{to{scale:1.18}}.candy.pop svg{scale:1.5;opacity:0}
+ .bar{height:16px;border-radius:9px;background:#0006;overflow:hidden;flex:none}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff6fb5,#ffd23f);transform-origin:left;transition:transform .4s}`,
+ info:()=>`लक्ष्य: ${Math.min(st.d.got,candyCfg(level).goal)}/${candyCfg(level).goal} कैंडी`,lives:()=>['बची चालें',st.d.moves],
+ over:()=>st.d.moves<1&&!st.done&&st.d.got<candyCfg(level).goal,revive:()=>st.d.moves+=8,
+ result:()=>({bonus:st.d.moves*150+level*20,stars:st.d.moves>=6?3:st.d.moves>=3?2:1}),
+ start(){const c=candyCfg(level);st.d=st.d||{b:newBoard(c.colors),got:0,moves:c.moves};V.sel=null;
+  const a=$('area');a.insertAdjacentHTML('beforeend',DEFS+'<div class="bar"><i></i></div><div class="pit"><div class="field"></div></div><p class="tipline">कैंडी को खिसकाएँ या दो पास की कैंडी पर टैप करें</p>');
+  const f=V.field=a.querySelector('.field'),pit=a.querySelector('.pit');
+  const size=()=>{const s=Math.min(pit.clientWidth/CW,pit.clientHeight/CH);f.style.width=s*CW+'px';f.style.height=s*CH+'px'};size();later(size,360);
+  for(let i=0;i<CW*CH;i++){const d=el('div',{className:'cell'},f);d.style.left=(i%CW)*100/CW+'%';d.style.top=(i/CW|0)*100/CH+'%'}
+  this.draw(st.d.b);this.bar();if(st.d.got>=c.goal){V.busy=true;later(win,300)}
+  let down=null;
+  f.onpointerdown=e=>{const i=this.at(e);down={i,x:e.clientX,y:e.clientY}};
+  f.onpointerup=e=>{if(!down)return;const{i,x,y}=down,dx=e.clientX-x,dy=e.clientY-y;down=null;
+   if(Math.max(Math.abs(dx),Math.abs(dy))<18)return this.tap(i);
+   const horiz=Math.abs(dx)>Math.abs(dy),X=i%CW+(horiz?Math.sign(dx):0),Y=(i/CW|0)+(horiz?0:Math.sign(dy));
+   if(X>=0&&X<CW&&Y>=0&&Y<CH){V.sel=i;this.tap(Y*CW+X)}};
+ },
+ at(e){const r=V.field.getBoundingClientRect();return Math.min(CH-1,Math.max(0,(e.clientY-r.top)/r.height*CH|0))*CW+Math.min(CW-1,Math.max(0,(e.clientX-r.left)/r.width*CW|0))},
+ pos:(e,x,y)=>e.style.transform=`translate(${x*100}%,${y*100}%)`,
+ make(v,x,y){const e=el('div',{className:'candy',innerHTML:art(v)},V.field);this.pos(e,x,y);return e},
+ draw(b){V.tiles?.forEach(e=>e.remove());V.tiles=b.map((v,i)=>this.make(v,i%CW,i/CW|0))},
+ mark(){V.tiles.forEach((e,i)=>{e.classList.remove('tip');e.classList.toggle('sel',i===V.sel)})},
+ bar(){V.field.closest('#area').querySelector('.bar i').style.transform=`scaleX(${Math.min(1,st.d.got/candyCfg(level).goal)})`},
+ tap(i){if(V.busy||st.done||st.d.moves<1)return;const j=V.sel;
+  if(j===null||Math.abs(i%CW-j%CW)+Math.abs((i/CW|0)-(j/CW|0))!=1){V.sel=i===j?null:i;SFX.tap();return this.mark()}
+  V.sel=null;this.mark();const b=st.d.b,T=V.tiles;
+  const show=()=>{swap(T,i,j);this.pos(T[i],i%CW,i/CW|0);this.pos(T[j],j%CW,j/CW|0)};
+  swap(b,i,j);V.busy=true;show();
+  if(!matches(b).size){swap(b,i,j);SFX.bad();later(()=>{show();later(()=>V.busy=false,230)},230);return}
+  // settle the whole move in saved state first, then replay it on screen
+  const c=candyCfg(level),steps=cascade(b,c.colors);st.d.moves--;const shuffled=!findMove(b);if(shuffled)st.d.b=newBoard(c.colors);
+  let pts=0;steps.forEach((s,k)=>{st.d.got+=s.gone.length;pts+=s.gone.length*20*(k+1)});st.score+=pts;const won=st.d.got>=c.goal;
+  save();let k=0;
+  const next=()=>{const s=steps[k];if(!s){if(shuffled)this.draw(st.d.b);V.busy=false;if(won)win();refresh();if(this.over())gameOver();return}
+   SFX.good(k*2);s.gone.forEach((g,n)=>{const e=V.tiles[g];e.classList.add('pop');if(n%2==0)burst(...local(e),6,[HUE[this.hueAt(e)],'#fff'],3)});
+   const gain=s.gone.length*20*(k+1),mid=V.tiles[s.gone[s.gone.length>>1]];floatText((k?'कॉम्बो x'+(k+1)+' ':'')+'+'+gain,...local(mid));
+   later(()=>{const old=V.tiles,gone=new Set(s.gone),fresh=new Array(CW*CH),moved=[];
+    for(let q=0;q<CW*CH;q++){const x=q%CW,y=q/CW|0,fy=s.from[q];if(fy>=0)fresh[q]=old[fy*CW+x];else{fresh[q]=this.make(s.board[q],x,fy);fresh[q].v=s.board[q]}moved.push([fresh[q],x,y])}
+    gone.forEach(g=>old[g].remove());V.tiles=fresh;void V.field.offsetWidth;moved.forEach(m=>this.pos(...m));this.bar();k++;later(next,260)},200)};
+  showScore();later(next,230)},
+ hueAt(e){return +(e.querySelector('g').getAttribute('fill').match(/c(\d)/)[1])},
+ hint(){const m=findMove(st.d.b);V.sel=null;this.mark();V.tiles[m[0]].classList.add('tip');V.tiles[m[1]].classList.add('tip')}
+};
+
+const[a,b,c,d]=GAME.theme;[['--bg1',a],['--bg2',b],['--accent',c],['--accent2',d]].forEach(([k,v])=>document.documentElement.style.setProperty(k,v));
+document.head.insertAdjacentHTML('beforeend','<style>'+GAME.css+'</style>');
+const MAX=200,$=id=>document.getElementById(id);
+const KEY=GAME.id+'-pro-v1';
+let S={bank:0,best:1,saved:{},scores:{},stars:{},mute:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let level=1,st=null,V={},run=0,adTimer;
+const later=(f,ms)=>{const r=run;setTimeout(()=>{if(r==run)f()},ms)};
+const el=(tag,props,parent)=>{const e=Object.assign(document.createElement(tag),props);parent&&parent.append(e);return e};
+const rand=n=>Math.random()*n|0;
+const total=()=>Object.values(S.scores).reduce((a,b)=>a+b,0);
+// score carries forward: a level starts from everything earned on the levels before it
+const carry=n=>Object.entries(S.scores).reduce((a,[k,v])=>+k<n?a+v:a,0);
+const earned=()=>st.score-st.base;
+function showScore(){$('score').textContent=fmt(st.score);$('earned').textContent='+'+fmt(earned())}
+const starTotal=()=>Object.values(S.stars).reduce((a,b)=>a+b,0);
+const fmt=n=>n.toLocaleString('en-IN');
+/* sound: short synth tones, no files */
+let ac;function tone(f,d=.09,type='sine',delay=0){if(S.mute)return;try{ac=ac||new AudioContext();const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const SFX={tap:()=>tone(520,.05,'triangle'),good:(k=0)=>{tone(600+k*60,.1,'triangle');tone(900+k*80,.12,'triangle',.06)},bad:()=>tone(140,.25,'sawtooth'),jump:()=>{tone(330,.1,'square');tone(520,.1,'square',.05)},win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',i*.11))};
+/* particles: the loop runs only while something is on screen */
+const parts=[];let fxOn=false;
+function burst(x,y,n=18,colors=['#ffd23f','#ff6b9a','#5ee7ff','#8dff8a'],power=5){
+  for(let i=0;i<n&&parts.length<260;i++){const a=Math.random()*6.283,s=1+Math.random()*power;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,life:1,c:colors[i%colors.length],r:2+Math.random()*4})}
+  if(!fxOn){fxOn=true;requestAnimationFrame(fxLoop)}}
+function fxLoop(){const c=$('fx'),x=c.getContext('2d');if(c.width!=c.clientWidth){c.width=c.clientWidth;c.height=c.clientHeight}x.clearRect(0,0,c.width,c.height);
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.18;p.life-=.022;if(p.life<=0){parts.splice(i,1);continue}x.globalAlpha=p.life;x.fillStyle=p.c;x.fillRect(p.x,p.y,p.r,p.r*1.6)}
+  if(parts.length)requestAnimationFrame(fxLoop);else fxOn=false}
+const local=e=>{const a=$('app').getBoundingClientRect(),r=e.getBoundingClientRect();return[r.left-a.left+r.width/2,r.top-a.top+r.height/2]};
+function floatText(text,x,y){const f=el('div',{className:'float',textContent:text},$('app'));f.style.left=x+'px';f.style.top=y+'px';setTimeout(()=>f.remove(),850)}
+function addScore(n,at){st.score+=n;const s=$('score');showScore();s.classList.remove('bump');void s.offsetWidth;s.classList.add('bump');if(at)floatText('+'+n,...local(at))}
+/* dialogs */
+const closeModal=()=>$('modal').style.display='none';
+const modalOpen=()=>$('modal').style.display=='flex';
+function modal(title,buttons,html=''){const b=$('box');b.innerHTML='';el('h2',{textContent:title},b);if(html)el('div',{innerHTML:html},b);
+  buttons.forEach(([t,f],i)=>el('button',{textContent:t,className:i?'':'gold',onclick:()=>{SFX.tap();closeModal();f&&f()}},b));
+  $('modal').style.display='flex';b.style.animation='none';void b.offsetWidth;b.style.animation=''}
+// असली Reward Ad: ऐप का TTAds पुल इस्तेमाल होता है। इनाम मिलने की पुष्टि पर ही done() चलता है।
+function demoAd(done){
+  const fail=()=>modal('ऐड पूरा नहीं हुआ',[['ठीक है',()=>{if(V)V.pause=false;if(st&&GAME.over())gameOver()}]],'<p>थोड़ी देर बाद फिर कोशिश करें।</p>');
+  const A=window.parent&&window.parent!==window&&window.parent.TTAds;
+  if(!A||!A.available())return fail();
+  $('modal').style.display='flex';$('box').innerHTML='<h2>ऐड लोड हो रहा है…</h2><div class="ring"></div>';
+  A.showRewarded().then(ok=>{closeModal();if(ok)done();else fail()}).catch(()=>{closeModal();fail()})}
+function screen(){run++;document.querySelectorAll('.screen').forEach(e=>e.remove());closeModal();const s=el('div',{className:'screen'});$('app').insertBefore(s,$('modal'));return s}
+const muteBtn=p=>{const b=el('button',{className:'icon',textContent:S.mute?'🔇':'🔊',onclick:()=>{S.mute=!S.mute;b.textContent=S.mute?'🔇':'🔊';store();SFX.tap()}},p);b.ariaLabel='आवाज़'};
+// The host app closes the game screen: either through a JavaScript bridge or by catching the app://exit link.
+function exitApp(){if(window.MastiApp&&MastiApp.close)MastiApp.close();else if(window.ReactNativeWebView)ReactNativeWebView.postMessage('exit');else location.href='app://exit'}
+// For the phone's back button: returns true if the game handled it, false if the app should close the game.
+window.onAppBack=()=>{if(document.querySelector('.levels')||document.querySelector('.screen header #title')){lobby();return true}return false};
+function lobby(){
+  st=null;const s=screen();const top=el('header',{},s);el('button',{textContent:'‹ ऐप में वापस जाएँ',onclick:exitApp},top);el('div',{},top);muteBtn(top);
+  const h=el('div',{className:'hero'},s);h.innerHTML=`<div class="logo">${GAME.icon}</div><h1>${GAME.name}</h1><p>${GAME.tag}</p>`;
+  const sts=el('div',{className:'stats'},s);sts.innerHTML=[['कुल स्कोर',fmt(total())],['स्टार','★ '+starTotal()],['खुले लेवल',S.best+'/'+MAX]].map(([a,b])=>`<div class="glass"><b>${b}</b><small>${a}</small></div>`).join('');
+  const hb=el('div',{className:'row glass hintbar'},s);el('span',{textContent:'💡 आपके हिंट: '+S.bank},hb);el('button',{textContent:'▶ ऐड देखें, +1',onclick:()=>demoAd(()=>{S.bank++;store();lobby()})},hb);
+  el('button',{className:'gold big',textContent:'▶ खेलें · लेवल '+S.best,onclick:()=>{SFX.tap();play(S.best)}},s);
+  el('button',{textContent:'▦ लेवल चुनें',onclick:()=>{SFX.tap();levelMap()}},s).style.flex='none';
+}
+function levelMap(){
+  const s=screen(),h=el('header',{},s);el('button',{className:'icon',textContent:'‹',onclick:lobby},h);el('div',{innerHTML:'<h2>लेवल चुनें</h2>'},h);
+  const g=el('div',{className:'levels'},s);let cur;
+  for(let n=1;n<=MAX;n++){const open=n<=S.best,b=el('button',{disabled:!open,className:n==S.best?'gold':'',onclick:()=>{SFX.tap();play(n)}},g);b.innerHTML=(open?n:'🔒')+`<small>${'★'.repeat(S.stars[n]||0)}</small>`;if(n==S.best)cur=b}
+  cur.scrollIntoView({block:'center'});
+}
+function save(){if(!st)return;if(st.done)delete S.saved[level];else S.saved[level]=st;store()}
+function play(n){
+  level=Math.max(1,Math.min(MAX,n));st=S.saved[level]||{lives:3,free:2,score:0,base:0,d:null};V={};
+  const got=st.score-(st.base||0);st.base=carry(level);st.score=st.base+got;
+  const s=screen();
+  s.innerHTML=`<header><button class="icon" id="home">‹</button><div><h2 id="title"></h2><small id="info"></small></div><span id="mute"></span></header>
+  <div class="row hud"><div class="glass"><small>स्कोर</small><b id="score">${fmt(st.score)}</b></div><div class="glass"><small>इस लेवल में</small><b id="earned">+${fmt(earned())}</b></div><div class="glass"><small id="lifeLabel"></small><b id="lives"></b></div></div>
+  <div id="area" class="glass"></div><nav><button id="prev">‹ पिछला</button><button id="hint" class="gold"></button><button id="restart">↻ दोबारा (ऐड)</button></nav>`;
+  muteBtn($('mute'));$('home').onclick=lobby;$('prev').onclick=()=>play(level-1);
+  $('restart').onclick=()=>{if(st.done)return;V.pause=true;modal('लेवल दोबारा शुरू करें?',[['▶ ऐड देखकर दोबारा शुरू करें',adRestart],['वापस जाएँ',()=>{V.pause=false;if(GAME.over())gameOver()}]])};
+  $('hint').onclick=useHint;
+  GAME.start();refresh();if(GAME.over())gameOver();
+}
+function useHint(){
+  if(st.done||GAME.over()||V.busy)return;
+  if(!st.free&&!S.bank){V.pause=true;modal('हिंट ख़त्म!',[['▶ ऐड देखकर 1 हिंट लें',()=>demoAd(()=>{S.bank++;V.pause=false;refresh();store()})],['वापस जाएँ',()=>V.pause=false]]);return}
+  if(GAME.hint()===false)return;
+  SFX.good();if(st.free)st.free--;else S.bank--;refresh();
+}
+function refresh(){
+  showScore();
+  $('title').textContent=GAME.icon+' लेवल '+level;
+  $('info').textContent=(level<=10?'आसान':level<=25?'मध्यम':level<=50?'कठिन':level<=120?'बहुत कठिन 🔥':'महा कठिन 🔥🔥')+' · '+GAME.info();
+  const[a,b]=GAME.lives();$('lifeLabel').textContent=a;$('lives').textContent=b;
+  $('hint').textContent=st.free?`💡 हिंट (${st.free} मुफ़्त)`:S.bank?`💡 हिंट (${S.bank})`:'💡 हिंट (ऐड)';
+  $('prev').disabled=level==1;save();
+}
+function reset(){delete S.saved[level];store();play(level)}
+const adRestart=()=>demoAd(reset);
+function gameOver(){
+  SFX.bad();const b=[];if(GAME.revive)b.push(['▶ ऐड देखें, वहीं से जारी रखें',()=>demoAd(()=>{GAME.revive();refresh()})]);
+  b.push(['▶ ऐड देखकर शुरू से खेलें',adRestart],['लॉबी में जाएँ',lobby]);modal(GAME.overText,b,`<p>स्कोर</p><div class="total">${fmt(st.score)}</div>`);
+}
+// bonus and stars (1 to 3) come from the game
+function win(){
+  const{bonus,stars}=GAME.result();addScore(bonus);st.done=true;
+  const old=S.scores[level]||0,gain=earned(),score=st.score,record=gain>old;
+  S.scores[level]=Math.max(old,gain);S.stars[level]=Math.max(S.stars[level]||0,stars);S.best=Math.max(S.best,Math.min(MAX,level+1));save();
+  const n=level;later(()=>{SFX.win();const w=$('app').clientWidth;[.2,.5,.8].forEach((f,i)=>setTimeout(()=>burst(w*f,$('app').clientHeight*.3,50,undefined,8),i*180));
+    modal(n<MAX?'शाबाश! लेवल '+n+' पूरा 🎉':'सभी 200 लेवल पूरे 🏆',n<MAX?[['अगला लेवल ›',()=>play(n+1)],['लॉबी',lobby]]:[['लॉबी',lobby]],
+    `<div class="stars">${[0,1,2].map(i=>`<span class="${i<stars?'on':''}" style="animation-delay:${.25+i*.22}s">★</span>`).join('')}</div><p>कुल स्कोर</p><div class="total">${fmt(score)}</div><p>इस लेवल में +${fmt(gain)} (बोनस +${fmt(bonus)})${record?'<br>🏅 लेवल का नया रिकॉर्ड!':''}</p>${n<MAX?'<p>अगला लेवल '+fmt(carry(n+1))+' से शुरू होगा</p>':''}`)},900);
+}
+const hearts=()=>'❤️'.repeat(st.lives)+'🖤'.repeat(Math.max(0,3-st.lives));
+lobby();
+</script></body></html>
