@@ -242,13 +242,19 @@ function gameOver(){
   b.push(['▶ ऐड देखकर शुरू से खेलें',adRestart],['लॉबी में जाएँ',lobby]);modal(GAME.overText,b,`<p>स्कोर</p><div class="total">${fmt(st.score)}</div>`);
 }
 // bonus and stars (1 to 3) come from the game
+/* हर लेवल जीतने के बाद, अगले लेवल से पहले 3 विज्ञापन (इनाम से जुड़े नहीं)। Admin में बंद हो तो सीधे आगे। */
+function nextAds(go){let P=null;try{P=window.parent&&window.parent!==window&&window.parent.mastiAds}catch(e){}
+  if(!P){go();return}
+  let done=false;const once=()=>{if(!done){done=true;go()}};
+  try{P().then(once,once)}catch(e){once()}
+  setTimeout(once,150000)}
 function win(){
   const{bonus,stars}=GAME.result();addScore(bonus);st.done=true;
   const old=S.scores[level]||0,gain=earned(),score=st.score,record=gain>old;
   S.scores[level]=Math.max(old,gain);S.stars[level]=Math.max(S.stars[level]||0,stars);S.best=Math.max(S.best,Math.min(MAX,level+1));save();
   let cn=false;try{cn=!!(window.parent&&window.parent!==window&&window.parent.mastiCoin&&window.parent.mastiCoin(GAME.id,level))}catch(e){}
   const n=level;later(()=>{SFX.win();const w=$('app').clientWidth;[.2,.5,.8].forEach((f,i)=>setTimeout(()=>burst(w*f,$('app').clientHeight*.3,50,undefined,8),i*180));
-    modal(n<MAX?'शाबाश! लेवल '+n+' पूरा 🎉':'सभी 200 लेवल पूरे 🏆',n<MAX?[['अगला लेवल ›',()=>play(n+1)],['लॉबी',lobby]]:[['लॉबी',lobby]],
+    modal(n<MAX?'शाबाश! लेवल '+n+' पूरा 🎉':'सभी 200 लेवल पूरे 🏆',n<MAX?[['अगला लेवल ›',()=>nextAds(()=>play(n+1))],['लॉबी',lobby]]:[['लॉबी',lobby]],
     `<div class="stars">${[0,1,2].map(i=>`<span class="${i<stars?'on':''}" style="animation-delay:${.25+i*.22}s">★</span>`).join('')}</div><p>कुल स्कोर</p><div class="total">${fmt(score)}</div><p>इस लेवल में +${fmt(gain)} (बोनस +${fmt(bonus)})${record?'<br>🏅 लेवल का नया रिकॉर्ड!':''}</p>${cn?'<p>वॉलेट में +1 Coin जुड़ा</p>':''}${n<MAX?'<p>अगला लेवल '+fmt(carry(n+1))+' से शुरू होगा</p>':''}`)},900);
 }
 const hearts=()=>'❤️'.repeat(st.lives)+'🖤'.repeat(Math.max(0,3-st.lives));

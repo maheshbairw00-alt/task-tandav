@@ -302,7 +302,7 @@ function gmResult() {
   $('root').innerHTML = `<div class="page" style="padding-top:12px"><div class="top"><button class="ic" id="back">←</button><div class="hi"><small>Match & Win</small><b>नतीजा</b></div>${diaChip(u)}</div>
     <div class="card" style="text-align:center"><div style="font-size:46px">🏆</div><b style="font-size:20px">Winner</b><div class="hint">Correct</div><div style="font-size:38px;font-weight:800">${g.ok}/${GM_ROUNDS}</div>
       <div style="margin:12px 0"><span class="dchip">💎 x1</span></div>
-      ${g.credited ? '<div class="ok-t">✓ 1 💎 आपके खाते में जुड़ गया</div>' : '<button class="btn primary" id="gmAd">▶ Watch Ad</button><div class="hint">Ad पूरा देखने पर 1 💎 मिलेगा।</div>'}
+      ${g.credited ? '<div class="ok-t">✓ 1 💎 आपके खाते में जुड़ गया</div>' : '<button class="btn primary" id="gmAd">▶ 3 Ad देखें</button><div class="hint">3 Ad पूरे देखने पर 1 💎 मिलेगा। (3 Ad एक के बाद एक चलेंगे)</div>'}
       <button class="btn soft" id="gmAgain" style="margin-top:10px">${gmToday(u) >= GM_LIMIT ? 'आज की सीमा पूरी' : 'फिर खेलें'}</button></div></div>${navHTML('home')}`;
   bindNav(); $('back').onclick = () => { gmPlay = null; go('home'); };
   $('gmAgain').disabled = gmToday(u) >= GM_LIMIT;
@@ -325,7 +325,7 @@ function gmWatchAd() {
         if (btn) btn.textContent = 'Ad ' + i + '/' + N + ' लोड हो रहा है…';
         toast('Ad ' + i + '/' + N);
         const ok = await window.TTAds.showRewarded();
-        if (!ok) { toast('Ad पूरा नहीं हुआ, 💎 नहीं मिला'); if (btn) { btn.disabled = false; btn.textContent = '▶ Watch Ad'; } return; }
+        if (!ok) { toast('Ad पूरा नहीं हुआ, 💎 नहीं मिला'); if (btn) { btn.disabled = false; btn.textContent = '▶ 3 Ad देखें'; } return; }
       }
       gmCredit(g);
     })();
@@ -402,7 +402,7 @@ function viewOffers() {
         else if (!prevOk) st = '<div class="so-st lk">Complete the previous task first</div>';
         else if (waiting) st = `<div class="so-st" data-open="${opensAt}">Opens in …</div>`;
         else if (d.proof) st = s.st === 'Pending Review' ? '<div class="so-st">Screenshot sent. Waiting for approval.</div>' : '<button class="btn primary so-b" data-sofile="' + s.k + '">Upload screenshot</button><input type="file" accept="image/*" hidden id="sof_' + s.k + '">';
-        else { const need = d.use ? 300000 : 15000; st = s.started ? (Date.now() >= s.started + need ? `<button class="btn primary so-b" data-so="step" data-k="${s.k}">Complete</button>` : `<div class="so-st" data-use="${s.started + need}">${d.use ? 'Keep using the app…' : 'Checking…'}</div>`) : `<button class="btn primary so-b" data-sostart="${s.k}">${i === 0 && window.TTAds && window.TTAds.available() ? '▶ Watch Ad & Download' : !d.use && SO_OFFER.link ? 'Open link' : 'Start'}</button>`; }
+        else { const need = d.use ? 300000 : 15000; st = s.started ? (Date.now() >= s.started + need ? `<button class="btn primary so-b" data-so="step" data-k="${s.k}">Complete</button>` : `<div class="so-st" data-use="${s.started + need}">${d.use ? 'Keep using the app…' : 'Checking…'}</div>`) : `<button class="btn primary so-b" data-sostart="${s.k}">${i === 0 && window.TTAds && window.TTAds.available() ? '▶ 3 Ad देखें और Download करें' : !d.use && SO_OFFER.link ? 'Open link' : 'Start'}</button>`; }
         return `<div class="so-card ${ok ? 'ok' : prevOk && !waiting ? 'cur' : 'lock'}"><div class="so-n">${i + 1}</div><div class="so-x"><b>${d.t}</b><small>${d.d}</small>${st}</div></div>`;
       }).join('') + `<button class="btn soft" style="color:var(--danger);margin-top:8px" id="soRemove">Remove Offer</button>`;
   } else {
@@ -430,7 +430,7 @@ function viewOffers() {
         const N = 3;   // लगातार 3 Ad (1/3, 2/3, 3/3)
         for (let i = 1; i <= N; i++) {
           b.textContent = 'Ad ' + i + '/' + N + ' लोड हो रहा है…'; toast('Ad ' + i + '/' + N);
-          if (!(await window.TTAds.showRewarded())) { toast('Ad पूरा नहीं हुआ। दोबारा कोशिश करें।'); b.disabled = false; b.textContent = '▶ Watch Ad & Download'; return; }
+          if (!(await window.TTAds.showRewarded())) { toast('Ad पूरा नहीं हुआ। दोबारा कोशिश करें।'); b.disabled = false; b.textContent = '▶ 3 Ad देखें और Download करें'; return; }
         }
         go();
       })();

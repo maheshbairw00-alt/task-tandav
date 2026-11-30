@@ -127,6 +127,14 @@ function openMasti(g) {
 }
 const MASTI_MAX = 200, MASTI_COIN = 1;
 /* गेम किसी लेवल को पहली बार पूरा करे तो यही फ़ंक्शन चलता है: हर (गेम, लेवल) पर सिर्फ़ एक बार MASTI_COIN Coin जुड़ता है */
+/* गेम में हर लेवल के बाद 3 विज्ञापन (Interstitial, इनाम से जुड़े नहीं)। Admin में 'gads' बंद हो तो कुछ नहीं चलता। */
+async function mastiAds() {
+  if (!feat('gads')) return;
+  const A = window.TTAds; if (!A || !A.available()) return;
+  for (let i = 1; i <= 3; i++) {
+    try { toast('विज्ञापन ' + i + '/3'); await A.showInterstitial(); } catch (e) {}
+  }
+}
 function mastiCoin(gid, lv) {
   try {
     const u = api.currentUser(); lv = Number(lv);

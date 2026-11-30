@@ -26,8 +26,44 @@ code{background:var(--blue2);padding:1px 6px;border-radius:6px;word-break:break-
 .nav a.on{color:var(--blue)}.nav a .b{position:relative}.nav a .dot{position:absolute;top:-4px;right:calc(50% - 20px);background:var(--bad);color:#fff;border-radius:10px;font-size:10px;padding:0 5px;min-width:16px}
 .hide{display:none!important}.err{color:var(--bad);font-size:13px}.lock{opacity:.55}
 .sheet{position:fixed;inset:0;background:rgba(23,35,61,.45);z-index:20;display:flex;align-items:flex-end}.sheet>div{background:#fff;width:100%;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+
+/* ===== नया रंगीन डिज़ाइन ===== */
+:root{--blue:#5B3DF5;--blue2:#EEEAFE;--bg:#F3F5FC;--sh:0 6px 18px rgba(40,50,130,.09)}
+.top{background:linear-gradient(135deg,#5B3DF5,#2F80ED 62%,#12C2E9);border:0;padding:14px 16px;color:#fff;backdrop-filter:none}
+.top h1{color:#fff;font-size:18px}.top small{color:rgba(255,255,255,.85)}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:42px;height:42px;border-radius:13px;background:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.top .btn.soft{background:rgba(255,255,255,.22);color:#fff}
+.card{border:0;border-radius:18px}
+.stat{border:0;border-radius:18px;color:#fff;position:relative;overflow:hidden;padding:14px;box-shadow:0 8px 18px rgba(40,50,130,.16)}
+.stat span{color:rgba(255,255,255,.92);font-size:12px}.stat b{font-size:24px}
+.grid>.stat:nth-child(4n+1){background:linear-gradient(135deg,#7B4DFF,#A77BFF)}
+.grid>.stat:nth-child(4n+2){background:linear-gradient(135deg,#00B894,#3DDBB0)}
+.grid>.stat:nth-child(4n+3){background:linear-gradient(135deg,#FF7A45,#FFB347)}
+.grid>.stat:nth-child(4n+4){background:linear-gradient(135deg,#EC4899,#F97393)}
+h2{display:flex;align-items:center;gap:8px;font-size:16px;color:#1B2559;margin:20px 0 8px}
+h2:before{content:"";width:5px;height:18px;border-radius:4px;background:linear-gradient(#5B3DF5,#12C2E9)}
+.btn{background:linear-gradient(135deg,#5B3DF5,#2F80ED);border-radius:14px}
+.btn.ok{background:linear-gradient(135deg,#16A34A,#34D399)}.btn.bad{background:linear-gradient(135deg,#DC2626,#F97393)}.btn.soft{background:var(--blue2);color:var(--blue)}
+.chip.on{background:linear-gradient(135deg,#5B3DF5,#2F80ED)}
+.qgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.q{background:#fff;border-radius:16px;padding:12px 4px 10px;text-align:center;text-decoration:none;color:#33406B;font-size:11.5px;font-weight:700;box-shadow:var(--sh);position:relative}
+.ic{width:42px;height:42px;border-radius:14px;margin:0 auto 6px;display:grid;place-items:center}
+.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.q .bd{position:absolute;top:4px;right:8px;background:#DC2626;color:#fff;border-radius:10px;font-size:10px;padding:0 6px;min-width:16px}
+.c1{background:#EDE9FE;color:#7B4DFF}.c2{background:#DCFCE7;color:#16A34A}.c3{background:#FFF1E6;color:#F97316}.c4{background:#FCE7F3;color:#EC4899}
+.c5{background:#E0F2FE;color:#0EA5E9}.c6{background:#FEF9C3;color:#CA8A04}.c7{background:#FEE2E2;color:#EF4444}.c8{background:#E5E7EB;color:#475569}
+.mi{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px 14px;margin:10px 0;box-shadow:var(--sh);text-decoration:none;color:inherit}
+.mi .ic{margin:0;flex:none}.mi b{display:block;font-size:15px;color:#1B2559}.mi .m{font-size:12.5px}.mi .go{margin-left:auto;color:var(--blue);font-weight:700;font-size:13px}
+.swr{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;margin-top:8px;box-shadow:0 3px 10px rgba(40,50,130,.07)}
+.swr span{flex:1;font-size:14px;color:#1B2559}
+.swt{width:48px;height:27px;border-radius:20px;border:0;background:#CBD2E6;position:relative;flex:none;padding:0}
+.swt:after{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.swt.on{background:#22C55E}.swt.on:after{left:24px}
+.gh{font-weight:700;color:#1B2559;margin:16px 0 2px;font-size:14px}
+.nav{border-top:0;box-shadow:0 -6px 20px rgba(40,50,130,.12)}.nav a.on{color:#5B3DF5}
 </style></head><body>
-<div class="top"><div><h1>🛡️ Task Tandav Admin</h1><small id="who">लॉगिन करें</small></div><button class="btn soft sm hide" id="reload">🔄</button></div>
+<div class="top"><div class="brand"><div class="logo"><svg width="28" height="28" viewBox="0 0 24 24"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B3DF5"/><stop offset="1" stop-color="#12C2E9"/></linearGradient></defs><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="url(#lg)"/></svg></div><div><h1>Task Tandav</h1><small id="who">लॉगिन करें</small></div></div><button class="btn soft sm hide" id="reload">🔄</button></div>
 <div class="w">
 <div id="login" class="card"><div class="m" style="margin-bottom:10px">सिर्फ़ Admin का Google खाता चलेगा।</div><div id="gbox"></div><div class="err" id="lerr"></div></div>
 <div id="view"></div></div>
@@ -101,6 +137,8 @@ const allWd = () => { const a = []; rows.forEach(r => (r.u.withdrawals || []).fo
 const allPr = () => { const a = []; rows.forEach(r => (r.u.promo || []).forEach(p => a.push({ r, p }))); return a; };
 
 /* ---------- HOME ---------- */
+const ICO = {"users": "<svg viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2 20c0-3.5 3-6 7-6s7 2.5 7 6\"/><path d=\"M17 4.5a3.5 3.5 0 0 1 0 7M22 20c0-2.6-1.7-4.6-4.5-5.5\"/></svg>", "task": "<svg viewBox=\"0 0 24 24\"><rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M8 8h8M8 12h8M8 16h5\"/></svg>", "wd": "<svg viewBox=\"0 0 24 24\"><rect x=\"2\" y=\"6\" width=\"20\" height=\"13\" rx=\"2\"/><path d=\"M2 10h20M6 15h4\"/></svg>", "promo": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 9a4 4 0 0 1 0 6\"/></svg>", "coin": "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v10M9 10h5a2 2 0 0 1 0 4H9\"/></svg>", "bell": "<svg viewBox=\"0 0 24 24\"><path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4\"/></svg>", "chart": "<svg viewBox=\"0 0 24 24\"><path d=\"M4 20V10M10 20V4M16 20v-7M22 20H2\"/></svg>", "cog": "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2\"/></svg>", "shield": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z\"/></svg>", "chat": "<svg viewBox=\"0 0 24 24\"><path d=\"M4 5h16v11H9l-5 4z\"/></svg>", "user": "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c0-4 4-6 8-6s8 2 8 6\"/></svg>"};
+const qk = (h, c, i, t, b) => `<a class="q" href="${h}"><div class="ic ${c}">${ICO[i]}</div>${t}${b ? `<span class="bd">${b}</span>` : ''}</a>`;
 function pHome() {
   const now = Date.now(), t0 = today(), wd = allWd();
   const users = rows.length, active = rows.filter(r => now - (r.ts || 0) < 7 * 864e5).length, fresh = rows.filter(r => r.u.created === t0).length, blocked = rows.filter(r => r.u.blocked).length;
@@ -128,7 +166,7 @@ function pHome() {
   <div class="sp" style="margin-top:6px"><span>असली विज्ञापन कमाई</span><b class="m">दर्ज नहीं</b></div>
   <div class="m" style="margin-top:8px">असली कमाई तब दिखेगी जब ad network जुड़ेगा। अभी कोई अनुमानित या डेमो आँकड़ा नहीं दिखाया जाता।</div></div>
   <h2>📋 Tasks</h2><div class="grid"><div class="stat"><span>यूज़र की Tasks (कुल)</span><b>${tasks.length}</b></div><div class="stat"><span>प्रमोशन जाँच बाकी</span><b>${pendPr}</b></div></div>
-  <h2>⚡ त्वरित काम</h2><div class="row"><a class="btn" href="#withdraw">💸 निकासी देखें</a><a class="btn soft" href="#more/promo">📣 प्रमोशन जाँचें</a><a class="btn soft" href="#users">👥 यूज़र</a></div>
+  <h2>⚡ त्वरित काम</h2><div class="qgrid">${qk('#users', 'c1', 'users', 'यूज़र')}${qk('#tasks', 'c2', 'task', 'टास्क')}${qk('#withdraw', 'c3', 'wd', 'निकासी', wd.filter(x => OPEN.includes(x.w.status)).length)}${qk('#more/promo', 'c4', 'promo', 'प्रमोशन', pendPr)}${qk('#more/coins', 'c6', 'coin', 'कॉइन')}${qk('#more/notif', 'c5', 'bell', 'सूचना')}${qk('#more/report', 'c7', 'chart', 'रिपोर्ट')}${qk('#more/settings', 'c8', 'cog', 'सेटिंग्स')}</div>
   <h2>🕘 हाल की गतिविधि</h2><div class="card">${ev.slice(0, 15).map(e => `<div class="act"><i>${e.i}</i><div>${esc(e.t)}<div class="m">${fdt(e.at)}</div></div></div>`).join('') || '<div class="m">अभी कोई गतिविधि नहीं।</div>'}</div>`;
 }
 
@@ -275,9 +313,9 @@ function pWd() {
 function pMore() {
   const sub = (location.hash.split('/')[1] || '');
   const P = { promo: pPromo, logs: pLogs, coins: pCoins, notif: pNotif, fb: pFeedback, report: pReport, settings: pSettings, profile: pProfile }[sub]; if (P) return P();
-  const item = (ic, t, d, h) => `<a href="#more/${h}" style="text-decoration:none;color:inherit"><div class="card sp"><div><b>${ic} ${t}</b><div class="m">${d}</div></div><span class="tag">खोलें</span></div></a>`;
-  $('view').innerHTML = item('📣', 'Promotions', 'यूज़र के पोस्ट जाँचें', 'promo') + item('🪙', 'Coins और Rewards', 'Leaderboard, Referral, दरें', 'coins') + item('🔔', 'Notifications', 'यूज़र को संदेश भेजें', 'notif') + item('💬', 'Feedback', 'यूज़र का Feedback मंज़ूर करें (' + fbRows.filter(f => f.status === 'pending').length + ' बाकी)', 'fb') + item('📊', 'Reports', 'तारीख़ से रिपोर्ट, चार्ट, CSV', 'report') +
-    item('🛡️', 'Security और Admin Logs', 'हर कार्रवाई का रिकॉर्ड', 'logs') + item('⚙️', 'App Settings', 'Maintenance वगैरह', 'settings') + item('👤', 'Admin Profile', esc(me.email), 'profile') +
+  const item = (c, ic, t, d, h) => `<a href="#more/${h}" class="mi"><div class="ic ${c}">${ICO[ic]}</div><div><b>${t}</b><div class="m">${d}</div></div><span class="go">खोलें ›</span></a>`;
+  $('view').innerHTML = item('c4', 'promo', 'Promotions', 'यूज़र के पोस्ट जाँचें', 'promo') + item('c6', 'coin', 'Coins और Rewards', 'Leaderboard, Referral, दरें', 'coins') + item('c5', 'bell', 'Notifications', 'यूज़र को संदेश भेजें', 'notif') + item('c2', 'chat', 'Feedback', 'यूज़र का Feedback मंज़ूर करें (' + fbRows.filter(f => f.status === 'pending').length + ' बाकी)', 'fb') + item('c1', 'chart', 'Reports', 'तारीख़ से रिपोर्ट, चार्ट, CSV', 'report') +
+    item('c7', 'shield', 'Security और Admin Logs', 'हर कार्रवाई का रिकॉर्ड', 'logs') + item('c8', 'cog', 'App Settings', 'हर फ़ीचर का चालू/बंद, Maintenance', 'settings') + item('c3', 'user', 'Admin Profile', esc(me.email), 'profile') +
     `<div class="card"><div class="row" style="margin:0"><button class="btn bad" id="out">बाहर निकलें (Logout)</button></div></div>`;
   $('out').onclick = () => firebase.auth().signOut();
 }
@@ -361,7 +399,7 @@ function pLogs() {
   $('lq').oninput = (e) => { logQ = e.target.value; const p = e.target.selectionStart; pLogs(); const n = $('lq'); n.focus(); n.setSelectionRange(p, p); };
 }
 let featCfg = {};
-const FEAT_GROUPS = [["Home", [["checkin", "Daily Check-in"], ["captcha", "CAPTCHA Task"], ["superoffer", "Super Offer"], ["game", "Play Game"], ["mission", "Daily Mission"], ["exam", "College Booster"], ["watch", "Watch YouTube Video"]]], ["Explore Tasks", [["tile_survey", "Survey"], ["tile_quiz", "Quiz"], ["tile_offerwall", "Offerwall"], ["tile_reading", "Reading"], ["tile_feedback", "Feedback"]]], ["Offers की पट्टी", [["chip0", "App Install"], ["chip1", "Game"], ["chip2", "Shopping"], ["chip3", "Special"], ["chip4", "Premium"]]], ["Masti Zone (Home की पट्टी)", [["mz0", "Arrow Masti"], ["mz1", "Candy Masti"], ["mz2", "Number Masti"], ["mz3", "Bandar Masti"], ["mz4", "Ludo Masti"]]], ["Play Game के Task Partners", [["pp0", "Offer Pro"], ["pp1", "PubScale"], ["pp2", "Torox"], ["pp3", "CPX Research"], ["pp4", "Timewall"], ["pp5", "Lootably"], ["pp6", "Wannads"], ["pp7", "RevU"], ["pp8", "Growdeck"]]], ["Daily Mission के अंदर", [["ms_yt", "YouTube चैनल"], ["ms_tgbot", "Telegram बॉट"]]], ["रिवॉर्ड पाने के तरीके", [["more0", "Paid Surveys"], ["more1", "App Testing"], ["more2", "Website Reviews"], ["more3", "Mini Freelance Jobs"], ["more4", "Shopping Cashback"], ["more5", "Local Business Leads"], ["more6", "Sponsored Campaigns"], ["more7", "Business के लिए"], ["more8", "Watch & Get Rewards"], ["more9", "Daily Poll"], ["promote", "App Promote"]]], ["Redeem", [["rdamt10", "UPI ₹10"], ["rdamt20", "UPI ₹20"], ["rdamt25", "UPI ₹25"], ["rdamt50", "UPI ₹50"], ["rdamt70", "UPI ₹70"], ["rdamt100", "UPI ₹100"], ["rdamt200", "UPI ₹200"]]], ["Ads", [["ad_page", "Quiz/Reading में पेज बदलने पर Ad"]]], ["Profile", [["p_lead", "Leaderboard"], ["p_ref", "Refer & Get Rewards"], ["p_lang", "Language"]]]];
+const FEAT_GROUPS = [["Home", [["checkin", "Daily Check-in"], ["captcha", "CAPTCHA Task"], ["superoffer", "Super Offer"], ["game", "Play Game"], ["mission", "Daily Mission"], ["exam", "College Booster"], ["watch", "Watch YouTube Video"]]], ["Explore Tasks", [["tile_survey", "Survey"], ["tile_quiz", "Quiz"], ["tile_offerwall", "Offerwall"], ["tile_reading", "Reading"], ["tile_feedback", "Feedback"]]], ["Offers की पट्टी", [["chip0", "App Install"], ["chip1", "Game"], ["chip2", "Shopping"], ["chip3", "Special"], ["chip4", "Premium"]]], ["गेम में विज्ञापन",[["gads","हर लेवल के बाद 3 विज्ञापन"]]],["Masti Zone (Home की पट्टी)", [["mz0", "Arrow Masti"], ["mz1", "Candy Masti"], ["mz2", "Number Masti"], ["mz3", "Bandar Masti"], ["mz4", "Ludo Masti"]]], ["Play Game के Task Partners", [["pp0", "Offer Pro"], ["pp1", "PubScale"], ["pp2", "Torox"], ["pp3", "CPX Research"], ["pp4", "Timewall"], ["pp5", "Lootably"], ["pp6", "Wannads"], ["pp7", "RevU"], ["pp8", "Growdeck"]]], ["Daily Mission के अंदर", [["ms_yt", "YouTube चैनल"], ["ms_tgbot", "Telegram बॉट"]]], ["रिवॉर्ड पाने के तरीके", [["more0", "Paid Surveys"], ["more1", "App Testing"], ["more2", "Website Reviews"], ["more3", "Mini Freelance Jobs"], ["more4", "Shopping Cashback"], ["more5", "Local Business Leads"], ["more6", "Sponsored Campaigns"], ["more7", "Business के लिए"], ["more8", "Watch & Get Rewards"], ["more9", "Daily Poll"], ["promote", "App Promote"]]], ["Redeem", [["rdamt10", "UPI ₹10"], ["rdamt20", "UPI ₹20"], ["rdamt25", "UPI ₹25"], ["rdamt50", "UPI ₹50"], ["rdamt70", "UPI ₹70"], ["rdamt100", "UPI ₹100"], ["rdamt200", "UPI ₹200"]]], ["Ads", [["ad_page", "Quiz/Reading में पेज बदलने पर Ad"]]], ["Profile", [["p_lead", "Leaderboard"], ["p_ref", "Refer & Get Rewards"], ["p_lang", "Language"]]]];
 const FEAT_LIST = FEAT_GROUPS.flatMap(g => g[1]);
 function pFeedback() {
   $('view').innerHTML = back + '<h2>💬 Feedback (ताज़ा 50)</h2>' + (fbRows.map(f => `<div class="card"><div class="sp"><b>${esc(f.name || '')} · ${esc(f.uid2 || '')}</b><span class="tag ${f.status === 'approved' ? 'ok' : f.status === 'rejected' ? 'bad' : ''}">${esc(f.status)}</span></div>
@@ -377,7 +415,7 @@ function pSettings() {
   $('view').innerHTML = back + `<div class="card"><div class="sp"><b>🛠️ Maintenance Mode</b><span class="tag ${on ? 'bad' : 'ok'}">${on ? 'चालू' : 'बंद'}</span></div><div class="m">चालू करने पर ऐप खोलने वालों को नीचे का संदेश दिखेगा और ऐप रुक जाएगा।</div>
   <input type="text" id="mm" style="margin-top:8px" placeholder="संदेश" value="${esc(cfg.msg || 'ऐप में सुधार का काम चल रहा है। थोड़ी देर बाद आएँ।')}"><div class="row"><button class="btn ${on ? 'ok' : 'bad'}" id="mt">${on ? 'बंद करें' : 'चालू करें'}</button></div></div>
   <div class="card"><b>ऐप के फ़ीचर (चालू/बंद)</b><div class="m">बंद फ़ीचर ऐप में दिखता ही नहीं। जो तैयार हो जाए, उसे यहाँ से चालू करें। यूज़र के ऐप में कुछ देर या दोबारा खोलने पर बदलाव दिखता है।</div>
-  ${FEAT_GROUPS.map(g => `<div class="m" style="margin-top:14px;font-weight:700">${esc(g[0])}</div>` + g[1].map(([k, n]) => `<div class="sp" style="margin-top:8px"><span>${esc(n)}</span><button class="btn ${featCfg[k] !== false ? 'ok' : 'bad'} sm" data-ft="${k}">${featCfg[k] !== false ? 'चालू' : 'बंद'}</button></div>`).join('')).join('')}</div>
+  ${FEAT_GROUPS.map(g => `<div class="gh">${esc(g[0])}</div>` + g[1].map(([k, n]) => `<div class="swr"><span>${esc(n)}</span><b class="m" style="font-size:12px">${featCfg[k] !== false ? 'चालू' : 'बंद'}</b><button class="swt ${featCfg[k] !== false ? 'on' : ''}" data-ft="${k}" aria-label="${esc(n)}"></button></div>`).join('')).join('')}</div>
   <div class="card"><b>सिर्फ़ जानकारी</b><div class="m">${COINS_PER_RS} Coins = ₹1 · प्रमोशन न्यूनतम ${PR_MIN_VIEWS} Views · Admin ईमेल सूची और निकासी की दरें कोड/Rules में तय हैं।</div></div>`;
   document.querySelectorAll('[data-ft]').forEach(b => b.onclick = async () => {
     const k = b.dataset.ft, nv = featCfg[k] === false, nm = (FEAT_LIST.find(x => x[0] === k) || [])[1] || k;
