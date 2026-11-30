@@ -1,13 +1,20 @@
 /* Task Tandav language engine: Hindi / English fully separate. Dictionaries: lang-hi.js, lang-en.js */
 (function () {
   'use strict';
+  /* [name, code, native name] - add a line here when a lang-xx.js file exists */
+  const LIST = [['Hindi', 'hi', 'हिन्दी'], ['English', 'en', 'English'] ,['Marathi', 'mr', 'मराठी'] ,['Gujarati', 'gu', 'ગુજરાતી'] ,['Bengali', 'bn', 'বাংলা'] ,['Punjabi', 'pa', 'ਪੰਜਾਬੀ'] ,['Urdu', 'ur', 'اردو'] ,['Tamil', 'ta', 'தமிழ்'] ,['Telugu', 'te', 'తెలుగు'] ,['Kannada', 'kn', 'ಕನ್ನಡ'] ,['Malayalam', 'ml', 'മലയാളം'] ,['Odia', 'or', 'ଓଡ଼ିଆ'] /*@@MORE@@*/];
+  window.TT_LANGS = LIST;
+  const byCode = c => LIST.find(x => x[1] === c), byName = n => LIST.find(x => x[0] === n);
   function cur() {
-    try { const s = localStorage.getItem('tt_lang'); if (s === 'hi' || s === 'en') return s; } catch (e) {}
-    try { const u = api.currentUser(); if (u && u.lang === 'English') return 'en'; } catch (e) {}
+    try { const s = localStorage.getItem('tt_lang'); if (s && byCode(s)) return s; } catch (e) {}
+    try { const u = api.currentUser(); const x = u && byName(u.lang); if (x) return x[1]; } catch (e) {}
     return 'hi';
   }
   const L = cur();
   window.TT_L = L;
+  if (L !== 'hi' && L !== 'en' && !(window.TT_LANG && window.TT_LANG[L])) {
+    try { const x = new XMLHttpRequest(); x.open('GET', 'lang-' + L + '.js', false); x.send(); if (x.status === 200) (0, eval)(x.responseText); } catch (e) {}
+  }
   const D = (window.TT_LANG && window.TT_LANG[L]) || { d: {}, p: [] };
   const esc = s => s.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
   const PS = D.p.map(([a, b]) => {
@@ -15,7 +22,7 @@
     return [re, b];
   });
   const GL = (D.g || []).map(([a, b]) => [new RegExp('(?<![A-Za-z])' + esc(a) + '(?![A-Za-z])', 'g'), b]);
-  const DEV = /[\u0900-\u097F]/;
+  const DEV = L === 'hi' ? /[\u0900-\u097F]/ : /[^\u0000-\u024F\u2000-\u2BFF]/;
   function tr(s) {
     if (!s || typeof s !== 'string') return s;
     const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/); const core = m[2];
@@ -55,13 +62,13 @@
     if (!sched) { sched = true; (window.requestAnimationFrame || setTimeout)(flush); }
   });
   function start() {
-    document.documentElement.lang = L;
+    document.documentElement.lang = L; if (L === 'ur') document.documentElement.dir = 'rtl';
     doNode(document.body); document.title = tr(document.title);
     mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTR });
   }
   const _c = window.confirm, _a = window.alert;
   window.confirm = m => _c.call(window, tr(m));
   window.alert = m => _a.call(window, tr(m));
-  window.TT_setLang = function (l) { try { localStorage.setItem('tt_lang', l); } catch (e) {} };
+  window.TT_setLang = function (name) { const x = byName(name); if (x) try { localStorage.setItem('tt_lang', x[1]); } catch (e) {} };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

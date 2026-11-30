@@ -762,8 +762,8 @@ function prfRefer() {
 function prfLang() {
   const u = prfUser();
   prfSheet(`<h3>Language</h3><div class="sub">आपकी पसंद सेव होगी।</div>` +
-    PRF_LANGS.map(l => `<button class="trow" data-lg="${l}"><b data-notr>${LANG_NATIVE[l]}</b><span>${(u.lang || 'Hindi') === l ? '✓' : ''}</span></button>`).join(''));
-  document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { u.lang = b.dataset.lg; api.saveUser(u); window.TT_setLang && TT_setLang(u.lang === 'English' ? 'en' : 'hi'); location.reload(); });
+    (window.TT_LANGS || [['Hindi', 'hi', 'हिन्दी'], ['English', 'en', 'English']]).map(([l, c, n]) => `<button class="trow" data-lg="${l}"><b data-notr>${n}</b><span>${(u.lang || 'Hindi') === l ? '✓' : ''}</span></button>`).join(''));
+  document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { u.lang = b.dataset.lg; api.saveUser(u); window.TT_setLang && TT_setLang(u.lang); location.reload(); });
 }
 
 /* STEP G: Help & Support */
