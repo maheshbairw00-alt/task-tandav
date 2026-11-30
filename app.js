@@ -104,7 +104,7 @@ function passStrength(p) {
   return s;
 }
 function requireLogin() { if (!api.currentUser()) location.replace('login.html'); }
-const LANGS = ['Hindi','English','Bengali','Gujarati','Marathi','Punjabi','Tamil','Telugu','Kannada','Malayalam','Urdu','Assamese','Odia','Nepali','Arabic','Spanish','French','German','Portuguese','Indonesian','Turkish','Russian','Chinese','Japanese','Korean','Thai','Vietnamese','Persian','Swahili'];
+const LANGS = ['Hindi','English'];
 
 /* ================= Task Tandav: एक फाइल वाला ऐप (Register + Login + Home) ================= */
 const $ = (i) => document.getElementById(i);
@@ -657,7 +657,8 @@ function viewWallet() {
 /* ---------- PROFILE ---------- */
 /* DEMO: डेटा फ़ोन में है। Leaderboard, Referral की जाँच, Push Notification, Photo Upload, Sessions
    और Support Ticket का Admin तक पहुँचना बैकएंड (Firebase) के बाद असली होंगे। */
-const PRF_LANGS = ['Hindi', 'English', 'Bengali', 'Urdu', 'Tamil', 'Telugu', 'Marathi', 'Gujarati', 'Kannada', 'Malayalam', 'Punjabi', 'Odia'];
+const PRF_LANGS = ['Hindi', 'English'];
+const LANG_NATIVE = { Hindi: 'हिन्दी', English: 'English' };
 const PRF_CATS = ['Coins Not Received', 'Redeem Problem', 'Transaction Problem', 'Payment Details Problem', 'Task Problem', 'Offer Problem', 'Other'];
 const PRF_POLICIES = ['Terms & Conditions', 'Privacy Policy', 'Community Guidelines', 'Reward Policy', 'Redeem Policy', 'Advertisement Policy', 'Referral Policy'];
 let prfActFilter = 'all';
@@ -761,8 +762,8 @@ function prfRefer() {
 function prfLang() {
   const u = prfUser();
   prfSheet(`<h3>Language</h3><div class="sub">आपकी पसंद सेव होगी।</div>` +
-    PRF_LANGS.map(l => `<button class="trow" data-lg="${l}"><b>${l}</b><span>${u.lang === l ? '✓' : ''}</span></button>`).join(''));
-  document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { u.lang = b.dataset.lg; api.saveUser(u); toast('Language: ' + u.lang); prfLang(); });
+    PRF_LANGS.map(l => `<button class="trow" data-lg="${l}"><b data-notr>${LANG_NATIVE[l]}</b><span>${(u.lang || 'Hindi') === l ? '✓' : ''}</span></button>`).join(''));
+  document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { u.lang = b.dataset.lg; api.saveUser(u); window.TT_setLang && TT_setLang(u.lang === 'English' ? 'en' : 'hi'); location.reload(); });
 }
 
 /* STEP G: Help & Support */
