@@ -1,82 +1,90 @@
-/* ---------- थीम C: गहरा नीला-बैंगनी + सुनहरा ---------- */
+/* ---------- नई हल्की थीम: Aurora (बैंगनी-नीला, शीशे जैसे कार्ड) ---------- */
 :root{
-  --bg:#12141f;--card:#1c2030;--card2:#232841;
-  --blue:#f5b942;--blue-soft:rgba(245,185,66,.14);
-  --lav:#262a45;--lav-d:#f5b942;
-  --mint:rgba(53,208,160,.15);--mint-d:#35d0a0;
-  --amber:rgba(245,185,66,.14);--amber-d:#f5b942;
-  --text:#eceefa;--muted:#9aa2c8;--line:#2b3048;--danger:#ff6b70;
-  --shadow:0 6px 20px rgba(0,0,0,.35);--gold:#f5b942;--hero:linear-gradient(135deg,#2d2f6b,#4b2f8a);
+  --bg:#F1F3FF;--card:#fff;--card2:#F4F2FF;
+  --blue:#6C4DF5;--blue-soft:#EDE9FE;
+  --lav:#ECE8FF;--lav-d:#6C4DF5;
+  --mint:#DCF7EE;--mint-d:#1FA37A;
+  --amber:#FFF3D6;--amber-d:#B7791F;
+  --text:#1F2440;--muted:#6B7090;--line:#E6E9F5;--danger:#E5484D;
+  --shadow:0 8px 22px rgba(80,70,200,.10);--gold:#6C4DF5;--hero:linear-gradient(135deg,#6C4DF5,#2F9BFF);
 }
-html,body{background:var(--bg);color:var(--text);color-scheme:dark}
-.app{background:var(--bg)}
-/* कार्ड और बटन की सतहें */
-.ic,.tile,.chip,.nav,.sheet,.trow,.fchips button,.menu,.mrow,.gopt,.stp,.pcard,.mcard,.exrow,.rdc,.gbtn,.card{background:var(--card)}
-.ic{color:var(--text)}
-.nav{border-top:1px solid var(--line)}
-.nav button.on{color:var(--gold)}
-.mrow,.trow,.exrow,.gbtn,.tile,.chip,.mcard,.rdc,.pcard{color:var(--text)}
-.field input,.field select,.field textarea,#ans{background:#151827;color:var(--text);border-color:var(--line)}
-.field input:focus,.field select:focus,.field textarea:focus,#ans:focus{background:#151827;border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,185,66,.18)}
-.field input:disabled{background:#1a1d2c;color:var(--muted)}
-.field input::placeholder,.field textarea::placeholder{color:#6d7499}
-.row .prefix{color:var(--gold)}
-.seg{background:#151827}
-.seg button{color:var(--muted);background:transparent}
-.seg button.on{background:var(--card2);color:var(--gold)}
-.cell{background:var(--card2);color:var(--muted)}
-.capwrap{background:var(--card2)}
-.ad{background:var(--card2);border-color:var(--line)}
-.stat div{background:var(--card2)}
-.toast{background:#2b3048;color:var(--text);border:1px solid var(--line)}
-.bd.rj{background:rgba(255,107,112,.16);color:var(--danger)}
-.trow.badc{background:rgba(255,107,112,.12)}
-.exwhy.bad{background:rgba(255,107,112,.14)}
-.bar{background:#2b3048}
-/* मुख्य बटन */
-.btn.primary,.msbtn.claim{background:linear-gradient(135deg,#f8cd63,#e9a22b);color:#1d1504;box-shadow:0 6px 18px rgba(233,162,43,.25)}
-.btn.soft,.pill.ghost{background:var(--blue-soft);color:var(--gold)}
-.pill{background:var(--mint-d);color:#0b241c}
-.logo,.pavatar{background:linear-gradient(135deg,#f8cd63,#e9a22b);color:#1d1504}
-.meter{background:#2b3048}
-/* Home का सिक्कों वाला बड़ा कार्ड */
-.wallet{background:var(--hero);box-shadow:0 10px 26px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.08)}
-.wallet .btns button{background:rgba(255,255,255,.14);color:#fff}
-.wallet .btns button.w{background:var(--gold);color:#1d1504}
+html,body{background:var(--bg);color:var(--text);color-scheme:light}
+body{background:linear-gradient(160deg,#EEF1FF,#F8EEFF 50%,#E8FAFF) fixed}
+body:before,body:after{content:"";position:fixed;border-radius:50%;filter:blur(60px);z-index:-1;pointer-events:none}
+body:before{width:260px;height:260px;background:#B9A6FF;opacity:.55;top:-80px;left:-90px}
+body:after{width:240px;height:240px;background:#7FDCFF;opacity:.45;bottom:80px;right:-90px}
+.app{background:transparent}
+/* कार्ड: शीशे जैसे */
+.card,.tile,.chip,.trow,.fchips button,.menu,.mrow,.gopt,.stp,.pcard,.mcard,.exrow,.rdc,.gbtn,.ic{background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);box-shadow:var(--shadow);color:var(--text)}
+.mrow{box-shadow:none;border:0;border-bottom:1px solid var(--line);background:transparent}
+.menu{overflow:hidden}
+.sheet{background:#fff}
+.field input,.field select,.field textarea,#ans{background:#fff;color:var(--text);border-color:var(--line)}
+.field input:focus,.field select:focus,.field textarea:focus,#ans:focus{background:#fff;border-color:var(--blue);box-shadow:0 0 0 3px rgba(108,77,245,.16)}
+.field input:disabled{background:#EEF0F8;color:var(--muted)}
+.field input::placeholder,.field textarea::placeholder{color:#9aa0bd}
+.row .prefix{color:var(--blue)}
+.seg{background:#E6E9FA}.seg button{color:var(--muted);background:transparent}.seg button.on{background:#fff;color:var(--blue)}
+.cell{background:#fff;color:var(--muted)}.capwrap{background:#F4F2FF}
+.ad{background:#F4F2FF;border-color:var(--line)}.stat div{background:#F4F2FF}
+.toast{background:#1F2440;color:#fff;border:0}
+.bd.rj{background:rgba(229,72,77,.12);color:var(--danger)}
+.trow.badc{background:rgba(229,72,77,.08)}.exwhy.bad{background:rgba(229,72,77,.1)}
+.bar,.meter{background:#E3E6F6}
+/* बटन */
+.btn.primary,.msbtn.claim{background:linear-gradient(135deg,#6C4DF5,#2F9BFF);color:#fff;box-shadow:0 8px 18px rgba(80,70,220,.28)}
+.btn.soft,.pill.ghost{background:var(--blue-soft);color:var(--blue)}
+.pill{background:var(--mint-d);color:#fff}
+.logo,.pavatar{background:linear-gradient(135deg,#7B4DFF,#12C2E9);color:#fff}
+/* Home का Coins वाला कार्ड */
+.wallet{background:var(--hero);box-shadow:0 14px 30px rgba(80,70,220,.32);border:0;position:relative;overflow:hidden}
+.wallet:before{content:"";position:absolute;right:-30px;top:-30px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.18)}
+.wallet:after{content:"";position:absolute;right:40px;bottom:-55px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.12)}
+.wallet>*{position:relative;z-index:1}
+.wallet .btns button{background:rgba(255,255,255,.22);color:#fff}
+.wallet .btns button.w{background:#fff;color:#5B3DF5}
 /* Explore की रंगीन टाइलें */
-.c1{background:rgba(245,185,66,.16);color:#f5b942}
-.c2{background:rgba(143,168,255,.16);color:#8fa8ff}
-.c3{background:rgba(53,208,160,.16);color:#35d0a0}
-.c4{background:rgba(255,184,107,.16);color:#ffb86b}
-.c5{background:rgba(255,143,177,.16);color:#ff8fb1}
-.mico,.exico,.prico,.mrow .mi{background:var(--card2);color:var(--gold)}
-.creator{background:linear-gradient(135deg,#262a45,#2d2f6b)}
-.sec h2 a{color:var(--gold)}
-.checkin .day{background:rgba(53,208,160,.15);color:var(--mint-d)}
-.demo-tag,.demo-bar{background:rgba(245,185,66,.14);color:var(--gold)}
-.dcard.so{background:linear-gradient(135deg,#d9812a,#c2492f)}
-.dcard.pg{background:linear-gradient(135deg,#4b2f8a,#3556c9)}
-.gopt:active{background:var(--card2)}
-.gtarget{display:flex;justify-content:center}
-.gbtn .gmark{color:#fff}
+.c1{background:#EDE9FE;color:#6C4DF5}.c2{background:#E0F2FE;color:#0EA5E9}.c3{background:#DCFCE7;color:#16A34A}.c4{background:#FFF1E6;color:#F97316}.c5{background:#FCE7F3;color:#EC4899}
+.mico,.exico,.prico,.mrow .mi{background:var(--blue-soft);color:var(--blue)}
+.creator{background:linear-gradient(135deg,#7B4DFF,#2F9BFF)}
+.sec h2 a{color:var(--blue)}
+.checkin .day{background:#DCF7EE;color:var(--mint-d)}
+.demo-tag,.demo-bar{background:#EDE9FE;color:var(--blue)}
+.dcard.so{background:linear-gradient(135deg,#FF7A45,#FFB347)}
+.dcard.pg{background:linear-gradient(135deg,#7B4DFF,#2F9BFF)}
+.gopt:active{background:#F4F2FF}
 .hrow b,.kv b{color:var(--text)}
-.ic .dot{box-shadow:0 0 0 2px var(--card)}
-/* आइकन का आकार अलग-अलग जगह */
-.nav button span{display:flex;align-items:center;justify-content:center;font-size:22px}
+.ic .dot{box-shadow:0 0 0 2px #fff}
+a{color:var(--blue)}
+::selection{background:rgba(108,77,245,.25)}
+.ntf{padding-left:10px;border-left:3px solid transparent}.ntf.un{border-left-color:var(--blue)}
+[hidden]{display:none!important}
+/* आइकन का आकार */
 .tile .e{font-size:22px}
 .gopt{font-size:30px;display:flex;align-items:center;justify-content:center}
-.gtarget{font-size:80px}.gtarget .gsym{width:1em;height:1em}
+.gtarget{font-size:80px;display:flex;justify-content:center}.gtarget .gsym{width:1em;height:1em}
+.gbtn .gmark{color:#fff}
 .mrow .ar{color:var(--muted)}
 .mrow .mi .ico{width:1.1em;height:1.1em}
-a{color:var(--gold)}
-::selection{background:rgba(245,185,66,.3)}
-
-.ntf{padding-left:10px;border-left:3px solid transparent}.ntf.un{border-left-color:var(--gold)}
-[hidden]{display:none!important}
-
-.so-h{font-size:26px;font-weight:800;margin:14px 2px 2px}.so-s{color:var(--mut,#9aa3b5);margin:0 2px 14px;font-size:14px}
-.so-card{display:flex;gap:14px;background:#1c2030;border:1px solid #2a3047;border-radius:18px;padding:16px;margin-bottom:12px}
-.so-card.lock{opacity:.7}.so-n{flex:none;width:44px;height:44px;border-radius:50%;background:#2f6fe0;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:18px}
-.so-card.ok .so-n{background:#22c55e}.so-card.lock .so-n{background:#2a4a85}
-.so-x{flex:1}.so-x b{display:block;font-size:17px}.so-x small{display:block;color:#9aa3b5;margin:4px 0 8px;font-size:13px}
-.so-st{color:#38bdf8;font-weight:700;font-size:15px}.so-st.lk{color:#3b82c4}.so-b{padding:10px 14px}
+/* Super Offer */
+.so-h{font-size:26px;font-weight:800;margin:14px 2px 2px}.so-s{color:var(--muted);margin:0 2px 14px;font-size:14px}
+.so-card{display:flex;gap:14px;background:rgba(255,255,255,.85);border:1px solid #fff;box-shadow:var(--shadow);border-radius:18px;padding:16px;margin-bottom:12px}
+.so-card.lock{opacity:.75}.so-n{flex:none;width:44px;height:44px;border-radius:50%;background:#6C4DF5;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:18px}
+.so-card.ok .so-n{background:#22c55e}.so-card.lock .so-n{background:#A9B0D8}
+.so-x{flex:1}.so-x b{display:block;font-size:17px}.so-x small{display:block;color:var(--muted);margin:4px 0 8px;font-size:13px}
+.so-st{color:#0EA5E9;font-weight:700;font-size:15px}.so-st.lk{color:#8A92B8}.so-b{padding:10px 14px}
+/* ---- नीचे के बटन: तैरती पट्टी, हर बटन का अपना रंग ---- */
+.nav{left:50%;bottom:calc(10px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:456px;border:0;border-radius:24px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(80,70,200,.25);padding:8px 6px;backdrop-filter:blur(10px)}
+.nav button{background:none;gap:3px;font-weight:700;color:var(--c,#6B7090)}
+.nav button span{width:46px;height:34px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c);transition:.2s}
+.nav button span svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav button.on{color:var(--c)}
+.nav button.on span{background:var(--g);color:#fff;box-shadow:0 6px 12px color-mix(in srgb,var(--c) 40%,transparent);transform:none}
+.nav button[data-nav=home]{--c:#7B4DFF;--g:linear-gradient(135deg,#7B4DFF,#A77BFF)}
+.nav button[data-nav=tasks]{--c:#00A383;--g:linear-gradient(135deg,#00B894,#3DDBB0)}
+.nav button[data-nav=wallet]{--c:#F0702E;--g:linear-gradient(135deg,#FF7A45,#FFB347)}
+.nav button[data-nav=profile]{--c:#1E7BF0;--g:linear-gradient(135deg,#1E7BF0,#12C2E9)}
+.page{padding-bottom:110px}
+/* Masti Zone पट्टी: गहरी की जगह चटक रंग */
+.mzone{background:linear-gradient(135deg,#7B4DFF,#4F6BFF 55%,#12B5E5)}
+.mzone:before{background:radial-gradient(circle at 20% 30%,rgba(255,255,255,.28),transparent 40%),radial-gradient(circle at 80% 70%,rgba(255,255,255,.2),transparent 40%)}

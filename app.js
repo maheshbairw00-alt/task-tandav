@@ -513,7 +513,12 @@ const uid = (p) => p + Date.now().toString(36).toUpperCase() + Math.floor(Math.r
 const fdt = (iso) => new Date(iso).toLocaleString('en-IN');
 const maskUpi = (s) => s ? s.split('@')[0].slice(0, 2) + '***@' + (s.split('@')[1] || '') : '';
 const maskAcc = (s) => s ? 'XXXXXX' + s.slice(-4) : '';
-const NAV = [['home', '🏠', 'Home'], ['tasks', '✅', 'Tasks'], ['wallet', '👛', 'Redeem'], ['profile', '👤', 'Profile']];
+const NAV_ICO = {
+  home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9H3z"/></svg>',
+  tasks: '<svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7H4V5h10"/></svg>',
+  wallet: '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/></svg>',
+  profile: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>' };
+const NAV = [['home', NAV_ICO.home, 'Home'], ['tasks', NAV_ICO.tasks, 'Tasks'], ['wallet', NAV_ICO.wallet, 'Redeem'], ['profile', NAV_ICO.profile, 'Profile']];
 const navHTML = (on) => '<nav class="nav">' + NAV.map(([k, e, n]) => `<button data-nav="${k}" class="${on === k ? 'on' : ''}"><span>${e}</span>${n}</button>`).join('') + '</nav>';
 function bindNav() {
   document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => {
