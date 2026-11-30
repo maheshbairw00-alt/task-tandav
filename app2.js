@@ -565,3 +565,17 @@ function pageAd(key) {
   viewQuiz = function () { vq.apply(this, arguments); if (!qzPlay) pageAd('q-list'); };
   viewReading = function () { vr.apply(this, arguments); if (!rdPlay) pageAd('r-list'); };
 })();
+
+/* Admin के लिए: हर यूज़र ने कितने Ad देखे, इसकी गिनती (सिर्फ़ पूरे चले Ad गिने जाते हैं) */
+(function () {
+  const A = window.TTAds; if (!A || A.__cnt) return; A.__cnt = 1;
+  const note = (k) => { try {
+    const u = api.currentUser(); if (!u) return;
+    const a = u.ads = u.ads || { r: 0, i: 0, d: {} }, day = new Date().toISOString().slice(0, 10);
+    a[k]++; a.d = a.d || {}; a.d[day] = (a.d[day] || 0) + 1;
+    const ks = Object.keys(a.d).sort(); while (ks.length > 14) delete a.d[ks.shift()];
+    api.saveUser(u);
+  } catch (e) {} };
+  [['showRewarded', 'r'], ['showInterstitial', 'i']].forEach(([fn, k]) => { const f = A[fn]; if (!f) return;
+    A[fn] = async function () { const ok = await f.apply(this, arguments); if (ok) note(k); return ok; }; });
+})();

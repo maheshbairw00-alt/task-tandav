@@ -62,10 +62,18 @@ h2:before{content:"";width:5px;height:18px;border-radius:4px;background:linear-g
 .swt.on{background:#22C55E}.swt.on:after{left:24px}
 .gh{font-weight:700;color:#1B2559;margin:16px 0 2px;font-size:14px}
 .nav{border-top:0;box-shadow:0 -6px 20px rgba(40,50,130,.12)}.nav a.on{color:#5B3DF5}
+
+.srch{margin:2px 0 10px}.srch input{width:100%;padding:13px 16px;border:0;border-radius:16px;font-size:15px;background:#fff;box-shadow:0 6px 16px rgba(40,50,130,.12)}
+.srch input:focus{outline:2px solid #5B3DF5}
+.hint-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.hint-chips button{border:0;background:#EEEAFE;color:#5B3DF5;font-weight:700;border-radius:20px;padding:7px 13px;font-size:13px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.kv:last-child{border:0}
+.bar2{height:12px;border-radius:8px;overflow:hidden;display:flex;background:#E3E6F6;margin:6px 0}.bar2 i{display:block;height:100%}
+.nmin{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font-size:15px}
 </style></head><body>
 <div class="top"><div class="brand"><div class="logo"><svg width="28" height="28" viewBox="0 0 24 24"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B3DF5"/><stop offset="1" stop-color="#12C2E9"/></linearGradient></defs><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="url(#lg)"/></svg></div><div><h1>Task Tandav</h1><small id="who">लॉगिन करें</small></div></div><button class="btn soft sm hide" id="reload">🔄</button></div>
 <div class="w">
 <div id="login" class="card"><div class="m" style="margin-bottom:10px">सिर्फ़ Admin का Google खाता चलेगा।</div><div id="gbox"></div><div class="err" id="lerr"></div></div>
+<div class="srch hide" id="srch"><input type="search" id="gq" placeholder="🔍 खोजें: User ID, नाम, ईमेल, coin, block, pending…" autocomplete="off"></div>
 <div id="view"></div></div>
 <nav class="nav hide" id="nav">
 <a href="#home" data-t="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>HOME</a>
@@ -104,9 +112,9 @@ function gisInit() {
 }
 gisInit();
 firebase.auth().onAuthStateChanged((u) => {
-  if (!u) { me = null; $('login').classList.remove('hide'); $('nav').classList.add('hide'); $('reload').classList.add('hide'); $('view').innerHTML = ''; $('who').textContent = 'लॉगिन करें'; return; }
+  if (!u) { me = null; $('login').classList.remove('hide'); $('nav').classList.add('hide'); $('reload').classList.add('hide'); $('srch').classList.add('hide'); $('view').innerHTML = ''; $('who').textContent = 'लॉगिन करें'; return; }
   if (!isAdmin(u)) { $('lerr').textContent = u.email + ' Admin नहीं है।'; firebase.auth().signOut(); return; }
-  me = u; $('who').textContent = u.email; $('login').classList.add('hide'); $('nav').classList.remove('hide'); $('reload').classList.remove('hide'); load();
+  me = u; $('who').textContent = u.email; $('login').classList.add('hide'); $('nav').classList.remove('hide'); $('reload').classList.remove('hide'); $('srch').classList.remove('hide'); load();
 });
 $('reload').onclick = () => load();
 window.addEventListener('hashchange', paint);
@@ -131,7 +139,7 @@ function paint() {
   if (!me) return; const t = tabNow();
   document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.t === t));
   const openN = allWd().filter(x => OPEN.includes(x.w.status)).length; $('wdot').textContent = openN; $('wdot').classList.toggle('hide', !openN);
-  ({ home: pHome, users: pUsers, tasks: pTasks, withdraw: pWd, more: pMore }[t] || pHome)(); window.scrollTo(0, 0);
+  ({ home: pHome, users: pUsers, tasks: pTasks, withdraw: pWd, more: pMore, find: pFind }[t] || pHome)(); window.scrollTo(0, 0);
 }
 const allWd = () => { const a = []; rows.forEach(r => (r.u.withdrawals || []).forEach(w => a.push({ r, w }))); return a; };
 const allPr = () => { const a = []; rows.forEach(r => (r.u.promo || []).forEach(p => a.push({ r, p }))); return a; };
@@ -163,9 +171,11 @@ function pHome() {
   <div class="stat"><span>कुल जारी Coins</span><b>${issued.toLocaleString('en-IN')}</b></div><div class="stat"><span>आज जारी</span><b>${todayC.toLocaleString('en-IN')}</b></div></div>
   <h2>🧾 आर्थिक सार</h2><div class="card"><div class="sp"><span>इनाम की लागत (Coins ÷ ${COINS_PER_RS})</span><b>${inr(issued / COINS_PER_RS)}</b></div>
   <div class="sp" style="margin-top:6px"><span>भुगतान हुई निकासी</span><b>${inr(paid)}</b></div>
-  <div class="sp" style="margin-top:6px"><span>असली विज्ञापन कमाई</span><b class="m">दर्ज नहीं</b></div>
-  <div class="m" style="margin-top:8px">असली कमाई तब दिखेगी जब ad network जुड़ेगा। अभी कोई अनुमानित या डेमो आँकड़ा नहीं दिखाया जाता।</div></div>
+  <div class="sp" style="margin-top:6px"><span>असली विज्ञापन कमाई (आपने डाली)</span><b>${cfg.adRevenue != null && cfg.adRevenue !== '' ? inr(cfg.adRevenue) : '<span class="m">दर्ज नहीं</span>'}</b></div>
+  ${featCfg.adm_profit !== false ? `<div class="row"><a class="btn soft sm" href="#more/profit">मुनाफ़ा-घाटा डिटेल ›</a></div>` : ''}
+  <div class="m" style="margin-top:8px">कमाई की संख्या आप AdMob की रिपोर्ट से खुद डालते हैं। कोई अनुमानित या डेमो आँकड़ा नहीं दिखाया जाता।</div></div>
   <h2>📋 Tasks</h2><div class="grid"><div class="stat"><span>यूज़र की Tasks (कुल)</span><b>${tasks.length}</b></div><div class="stat"><span>प्रमोशन जाँच बाकी</span><b>${pendPr}</b></div></div>
+  ${featCfg.adm_growth !== false ? homeGrowth() : ''}
   <h2>⚡ त्वरित काम</h2><div class="qgrid">${qk('#users', 'c1', 'users', 'यूज़र')}${qk('#tasks', 'c2', 'task', 'टास्क')}${qk('#withdraw', 'c3', 'wd', 'निकासी', wd.filter(x => OPEN.includes(x.w.status)).length)}${qk('#more/promo', 'c4', 'promo', 'प्रमोशन', pendPr)}${qk('#more/coins', 'c6', 'coin', 'कॉइन')}${qk('#more/notif', 'c5', 'bell', 'सूचना')}${qk('#more/report', 'c7', 'chart', 'रिपोर्ट')}${qk('#more/settings', 'c8', 'cog', 'सेटिंग्स')}</div>
   <h2>🕘 हाल की गतिविधि</h2><div class="card">${ev.slice(0, 15).map(e => `<div class="act"><i>${e.i}</i><div>${esc(e.t)}<div class="m">${fdt(e.at)}</div></div></div>`).join('') || '<div class="m">अभी कोई गतिविधि नहीं।</div>'}</div>`;
 }
@@ -202,6 +212,7 @@ function pUser(id) {
   <div class="stat"><span>निकाले (₹)</span><b>${u.withdrawn || 0}</b></div><div class="stat"><span>निकासी Requests</span><b>${(u.withdrawals || []).length}</b></div></div>
   ${sm !== null ? `<div class="card"><span class="tag warn">⚠ हिसाब नहीं मिलता</span><div class="m" style="margin-top:6px">लेजर का जोड़ ${sm}, पर Coins ${u.coins || 0}। निकासी Paid करने से पहले जाँचें।</div></div>` : ''}
   <div class="row"><button class="btn ${u.blocked ? 'ok' : 'bad'}" id="blk">${u.blocked ? '🔓 अनब्लॉक करें' : '🚫 ब्लॉक करें'}</button><button class="btn soft" id="adj">🪙 Coins बदलें</button></div>
+  ${userExtra(r)}
   <h2>🧾 Transactions (ताज़ा 30)</h2><div class="card">${led.map(l => `<div class="act"><i>${l.coins > 0 ? '🪙' : '↘️'}</i><div>${esc(l.type)} <b>${l.coins > 0 ? '+' : ''}${l.coins}</b><div class="m">${fdt(l.at)}${l.ref ? ' · ' + esc(l.ref) : ''}</div></div></div>`).join('') || '<div class="m">कोई Transaction नहीं।</div>'}</div>
   <h2>💸 निकासी</h2>${(u.withdrawals || []).map(w => `<div class="card"><div class="sp"><b>₹${w.amount}</b><span class="tag">${esc(wl(w.status))}</span></div><div class="m">${fdt(w.at)} · ${esc(w.id)}${w.payRef ? ' · Ref ' + esc(w.payRef) : ''}${w.reason ? ' · ' + esc(w.reason) : ''}</div></div>`).join('') || '<div class="card m">कोई नहीं।</div>'}`;
   $('blk').onclick = () => blockAct(id);
@@ -221,6 +232,152 @@ async function adjAct(id) {
   const reason = (prompt('कारण (ज़रूरी):') || '').trim(); if (reason.length < 3) return alert('कारण ज़रूरी है।');
   if (!confirm(u.name + ' के Coins ' + (n > 0 ? '+' : '') + n + ' करें?\nकारण: ' + reason)) return;
   try { await change(id, (x) => { x.coins = (x.coins || 0) + n; x.ledger.unshift({ id: uidn('TXN'), type: 'Admin Adjustment', coins: n, at: new Date().toISOString(), ref: reason.slice(0, 60) }); }, { action: 'Coins बदले', target: u.name, detail: (n > 0 ? '+' : '') + n + ' · ' + reason }); await load(); } catch (e) { alert('नहीं हुआ: ' + (e.message || e.code)); }
+}
+
+
+/* ===================== खोज (Search) ===================== */
+let findQ = '', prevHash = '#home';
+const KW = {
+  block: ['ban', 'banned', 'block', 'blocked', 'बैन', 'ब्लॉक', 'ब्लॉक्ड'],
+  coin: ['coin', 'coins', 'कॉइन', 'कोइन', 'सिक्के', 'आय', 'खर्च', 'कमाई', 'earn', 'earned', 'income', 'spent', 'spend', 'balance', 'बैलेंस'],
+  wd: ['withdraw', 'withdrawal', 'withdrawals', 'निकासी', 'redeem', 'रिडीम', 'payout'],
+  flag: ['flag', 'flagged', 'शक', 'suspicious', 'mismatch', 'गड़बड़'],
+  fresh: ['new', 'नए', 'नया', 'आज', 'today'],
+  ret: ['return', 'returning', 'returned', 'रिटर्न', 'वापस', 'लौटे'],
+  top: ['top', 'सबसे', 'highest', 'टॉप']
+};
+const KW_STATUS = { pending: 'Pending', paid: 'Completed', completed: 'Completed', rejected: 'Rejected', failed: 'Failed', approved: 'Approved', processing: 'Processing', review: 'Under Review', cancelled: 'Cancelled', 'पेंडिंग': 'Pending', 'नामंज़ूर': 'Rejected', 'भुगतान': 'Completed' };
+const dayOf = (t) => { try { return new Date(t).toISOString().slice(0, 10); } catch (e) { return ''; } };
+const joinKey = (r) => { const led = r.u.ledger || []; const old = led.length ? led[led.length - 1].at : ''; return (r.u.created || '9999') + ' ' + (old && String(old).slice(0, 10) === r.u.created ? old : ''); };
+const isRet = (r) => !!(r.ts && r.u.created && dayOf(r.ts) > r.u.created);
+const outOf = (u) => (u.ledger || []).reduce((a, l) => a + (l.coins < 0 ? -l.coins : 0), 0);
+const gap = (r) => Math.max(0, Math.round((new Date(dayOf(r.ts)) - new Date(r.u.created)) / 864e5));
+const uCard = (r, extra) => { const u = r.u, sm = mism(u);
+  return `<a href="#users/${esc(r.id)}" style="text-decoration:none;color:inherit"><div class="card"><div class="sp"><b>${esc(u.name)} <span class="m">· ${esc(u.id || '')}</span></b><span>${u.blocked ? '<span class="tag bad">ब्लॉक</span> ' : ''}${sm !== null ? '<span class="tag warn">⚠</span>' : ''}</span></div>
+  <div class="m">${esc(u.email || '')} · जुड़े ${esc(u.created || '')}</div>
+  <div style="margin-top:6px">आय <b>${u.earned || 0}</b> · बचे <b>${u.coins || 0}</b> · निकाले <b>${inr(u.withdrawn || 0)}</b></div>${extra ? `<div class="m" style="margin-top:4px">${extra}</div>` : ''}</div></a>`; };
+function parseQ(q) {
+  const toks = q.toLowerCase().split(/\s+/).filter(Boolean), m = { text: [], status: [] };
+  toks.forEach(t => { let hit = false;
+    Object.keys(KW).forEach(k => { if (KW[k].includes(t)) { m[k] = true; hit = true; } });
+    if (KW_STATUS[t]) { m.status.push(KW_STATUS[t]); hit = true; }
+    if (!hit) m.text.push(t); });
+  return m;
+}
+function pFind() {
+  const q = findQ, m = parseQ(q);
+  let list = rows.slice();
+  if (m.block) list = list.filter(r => r.u.blocked);
+  if (m.flag) list = list.filter(r => mism(r.u) !== null);
+  if (m.fresh) list = list.filter(r => r.u.created === today());
+  if (m.ret) list = list.filter(isRet);
+  if (m.text.length) list = list.filter(r => { const u = r.u, hay = [u.name, u.email, u.id, r.id, u.mobile, u.username, u.refCode, u.created, (u.pay && u.pay.upi) || ''].map(x => String(x || '').toLowerCase()).join(' | ');
+    return m.text.every(t => hay.includes(t)); });
+  list.sort((a, b) => m.ret ? new Date(b.ts || 0) - new Date(a.ts || 0) : (b.u.earned || 0) - (a.u.earned || 0));
+  const showWd = m.wd || m.status.length;
+  let wds = []; if (showWd) { wds = allWd().filter(x => (!m.status.length || m.status.includes(x.w.status)) && (!m.text.length || list.includes(x.r))); wds.sort((a, b) => new Date(b.w.at) - new Date(a.w.at)); }
+  const sum = (f) => list.reduce((a, r) => a + f(r.u), 0);
+  const earned = sum(u => u.earned || 0), bal = sum(u => u.coins || 0), spent = sum(outOf), paidRs = sum(u => u.withdrawn || 0);
+  const chips = ['block', 'coin', 'pending', 'आज', 'वापस', 'शक', 'निकासी'];
+  const stat = (t, v) => `<div class="stat"><span>${t}</span><b>${v}</b></div>`;
+  let h = `<div class="card"><div class="sp"><b>🔍 “${esc(q)}”</b><span class="tag">${showWd ? wds.length + ' निकासी' : list.length + ' यूज़र'}</span></div>
+  <div class="hint-chips">${chips.map(c => `<button data-hc="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+  <div class="m">ऐसे लिख सकते हैं: <code>TT1234567</code> · नाम/ईमेल · <code>block</code> (ब्लॉक) · <code>coin</code> (आय-खर्च) · <code>pending</code>/<code>paid</code> (निकासी) · <code>आज</code> (नए) · <code>वापस</code> (लौटे) · <code>शक</code>। दो शब्द साथ भी चलते हैं, जैसे <code>rahul coin</code>।</div></div>`;
+  if (!showWd && (m.coin || list.length > 1)) h += `<div class="grid">${stat('कुल आय (Coins)', earned.toLocaleString('en-IN'))}${stat('अभी बचे Coins', bal.toLocaleString('en-IN'))}${stat('खर्च हुए Coins (लेजर)', spent.toLocaleString('en-IN'))}${stat('निकाले (₹)', inr(paidRs))}</div>
+  <div class="m" style="margin:4px 2px 0">आय = सबके कमाए Coins, खर्च = लेजर में घटे Coins। पुरानी लेजर एंट्री हट चुकी हों तो खर्च कम दिख सकता है।</div>`;
+  if (!showWd && list.length === 1) h += `<div class="row"><a class="btn" href="#users/${esc(list[0].id)}">${esc(list[0].u.name)} की पूरी डिटेल खोलें ›</a></div>`;
+  if (showWd) h += wds.slice(0, 100).map(x => `<a href="#users/${esc(x.r.id)}" style="text-decoration:none;color:inherit"><div class="card"><div class="sp"><b>₹${x.w.amount} · ${esc(x.r.u.name)}</b><span class="tag ${x.w.status === 'Completed' ? 'ok' : ['Rejected', 'Failed', 'Cancelled'].includes(x.w.status) ? 'bad' : 'warn'}">${esc(wl(x.w.status))}</span></div><div class="m">${fdt(x.w.at)} · ${esc(x.w.id)} · UPI ${esc((x.r.u.pay && x.r.u.pay.upi) || '—')}</div></div></a>`).join('') || '<div class="card m">कोई निकासी नहीं मिली।</div>';
+  else h += list.slice(0, 100).map(r => uCard(r, m.ret ? 'आख़िरी बार: ' + fdt(r.ts) + ' · जुड़ने के ' + gap(r) + ' दिन बाद' : '')).join('') || '<div class="card m">कोई नतीजा नहीं मिला। User ID, नाम, ईमेल या ऊपर दिए शब्द लिखकर देखें।</div>';
+  if (list.length > 100 && !showWd) h += `<div class="m" style="text-align:center">पहले 100 दिखाए गए। खोज को छोटा करें।</div>`;
+  $('view').innerHTML = h;
+  document.querySelectorAll('[data-hc]').forEach(b => b.onclick = () => { $('gq').value = b.dataset.hc; $('gq').dispatchEvent(new Event('input')); });
+}
+(function () {
+  let t = null;
+  $('gq').addEventListener('input', (e) => { clearTimeout(t); const v = e.target.value.trim();
+    t = setTimeout(() => { findQ = v;
+      if (v) { if (tabNow() !== 'find') prevHash = location.hash || '#home'; if (location.hash !== '#find') location.hash = '#find'; else pFind(); }
+      else if (tabNow() === 'find') location.hash = prevHash; }, 250); });
+})();
+
+/* ===================== ग्रोथ और रिटर्न यूज़र ===================== */
+function growthData() {
+  const sorted = rows.slice().sort((a, b) => joinKey(a) < joinKey(b) ? -1 : joinKey(a) > joinKey(b) ? 1 : 0);
+  const live = cfg.liveDate || '', afterLive = live ? sorted.filter(r => (r.u.created || '') >= live) : [];
+  const t0 = today(), d7 = dayOf(Date.now() - 7 * 864e5), d30 = dayOf(Date.now() - 30 * 864e5);
+  const ret = rows.filter(isRet);
+  return { sorted, live, afterLive, ret, new7: rows.filter(r => (r.u.created || '') >= d7).length, newToday: rows.filter(r => r.u.created === t0).length,
+    retToday: ret.filter(r => dayOf(r.ts) === t0).length, ret7: ret.filter(r => dayOf(r.ts) >= d7).length, ret30: ret.filter(r => dayOf(r.ts) >= d30).length };
+}
+function homeGrowth() {
+  const g = growthData(), n = g.sorted.length;
+  return `<h2>📈 ग्रोथ और रिटर्न यूज़र</h2><div class="grid">
+  <div class="stat"><span>कुल यूज़र (लॉगिन/रजिस्टर)</span><b>${n}</b></div><div class="stat"><span>लौटकर आए (कुल)</span><b>${g.ret.length}</b></div>
+  <div class="stat"><span>आज लौटे</span><b>${g.retToday}</b></div><div class="stat"><span>7 दिन में लौटे</span><b>${g.ret7}</b></div></div>
+  <div class="row"><a class="btn soft sm" href="#more/growth">पहला · 100वाँ · आख़िरी · पूरी सूची ›</a></div>`;
+}
+function pGrowth() {
+  const g = growthData(), S = g.sorted, n = S.length;
+  const one = (lab, r) => `<div class="m" style="margin:12px 2px -4px;font-weight:700">${lab}</div>` + (r ? uCard(r) : '<div class="card m">अभी कोई नहीं।</div>');
+  const nth = parseInt(window.__nth || '100', 10) || 100;
+  $('view').innerHTML = back + `<h2 style="margin-top:8px">📈 ग्रोथ</h2>
+  <div class="card"><div class="m">यहाँ वही यूज़र गिने जाते हैं जिन्होंने ऐप खोलकर लॉगिन/रजिस्टर किया। Play Store के कुल डाउनलोड सिर्फ़ Play Console में दिखते हैं।</div></div>
+  <div class="grid"><div class="stat"><span>कुल यूज़र</span><b>${n}</b></div><div class="stat"><span>आज के नए</span><b>${g.newToday}</b></div><div class="stat"><span>7 दिन के नए</span><b>${g.new7}</b></div><div class="stat"><span>30 दिन में लौटे</span><b>${g.ret30}</b></div></div>
+  <div class="card"><b>🚀 Play Store पर लाइव होने की तारीख</b><div class="m">यह तारीख़ डालने पर उसके बाद जुड़े यूज़र अलग गिने जाएँगे (टेस्टर नहीं)।</div>
+  <input type="text" class="nmin" id="liveD" placeholder="जैसे 2026-12-20" value="${esc(g.live)}" style="margin-top:8px"><div class="row"><button class="btn sm" id="liveSave">तारीख़ सेव करें</button></div>
+  ${g.live ? `<div class="m" style="margin-top:8px">${esc(g.live)} के बाद जुड़े: <b>${g.afterLive.length}</b> यूज़र</div>` : ''}</div>
+  ${g.live ? one('🥇 लाइव के बाद पहला यूज़र', g.afterLive[0]) + one('🏁 लाइव के बाद सबसे आख़िरी', g.afterLive[g.afterLive.length - 1]) : ''}
+  ${one('🥇 सबसे पहला यूज़र (कुल में)', S[0])}${one('💯 100वाँ यूज़र', S[99])}${one('🏁 सबसे आख़िरी यूज़र', S[n - 1])}
+  <div class="card"><b>🔢 कोई भी नंबर</b><input type="text" class="nmin" id="nthN" inputmode="numeric" placeholder="जैसे 500" value="${nth}" style="margin-top:8px"><div class="row"><button class="btn sm" id="nthGo">दिखाओ</button></div><div id="nthOut"></div></div>
+  <h2>🔁 कौन-कौन लौटकर आ रहा है</h2><div class="m" style="margin:0 2px 8px">लौटा = जुड़ने के बाद किसी और दिन भी ऐप चलाया। “आख़िरी बार” खाते के आख़िरी सेव का समय है।</div>`
+  + (g.ret.sort((a, b) => new Date(b.ts) - new Date(a.ts)).slice(0, 50).map(r => uCard(r, 'आख़िरी बार: ' + fdt(r.ts) + ' · जुड़ने के ' + gap(r) + ' दिन बाद')).join('') || '<div class="card m">अभी कोई लौटकर नहीं आया।</div>');
+  $('liveSave').onclick = async () => { const v = $('liveD').value.trim(); if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return alert('तारीख़ ऐसे लिखें: 2026-12-20');
+    try { await db.collection('appSettings').doc('main').set({ liveDate: v, at: new Date().toISOString(), admin: me.email }, { merge: true }); await logA('लाइव तारीख़', v, ''); await load(); } catch (e) { alert('नहीं हुआ: ' + (e.code || e.message)); } };
+  const showN = () => { const k = parseInt($('nthN').value, 10); window.__nth = k; $('nthOut').innerHTML = k > 0 && S[k - 1] ? uCard(S[k - 1]) : '<div class="m" style="margin-top:8px">इस नंबर का कोई यूज़र नहीं।</div>'; };
+  $('nthGo').onclick = showN;
+}
+
+/* ===================== मुनाफ़ा-घाटा ===================== */
+function pProfit() {
+  const issued = rows.reduce((a, r) => a + (r.u.earned || 0), 0), bal = rows.reduce((a, r) => a + (r.u.coins || 0), 0);
+  const paid = allWd().filter(x => x.w.status === 'Completed').reduce((a, x) => a + x.w.amount, 0);
+  const open = allWd().filter(x => OPEN.includes(x.w.status)).reduce((a, x) => a + x.w.amount, 0);
+  const rev = cfg.adRevenue != null && cfg.adRevenue !== '' ? Number(cfg.adRevenue) : null;
+  const liab = bal / COINS_PER_RS, res = rev === null ? null : rev - paid;
+  $('view').innerHTML = back + `<h2 style="margin-top:8px">💹 मुनाफ़ा-घाटा</h2>
+  <div class="card"><b>AdMob की कुल कमाई (₹)</b><div class="m">AdMob की रिपोर्ट से देखकर खुद डालें। मैं कोई अनुमान नहीं लगाता।</div>
+  <input type="text" class="nmin" id="revIn" inputmode="decimal" placeholder="जैसे 1250.50" value="${rev === null ? '' : rev}" style="margin-top:8px"><div class="row"><button class="btn sm" id="revSave">सेव करें</button></div></div>
+  <div class="card">
+  <div class="kv"><span>AdMob कमाई (आपने डाली)</span><b>${rev === null ? '—' : inr(rev)}</b></div>
+  <div class="kv"><span>भुगतान हुई निकासी (Paid)</span><b>${inr(paid)}</b></div>
+  <div class="kv"><span>अभी चल रही निकासी (खुली)</span><b>${inr(open)}</b></div>
+  <div class="kv"><span>यूज़र के पास बचे Coins का मूल्य (÷${COINS_PER_RS})</span><b>${inr(liab)}</b></div>
+  <div class="kv"><span>अब तक कुल जारी Coins का मूल्य</span><b>${inr(issued / COINS_PER_RS)}</b></div>
+  <div class="kv"><span><b>अब तक का नतीजा (कमाई − Paid)</b></span><b style="color:${res === null ? 'inherit' : res >= 0 ? 'var(--ok)' : 'var(--bad)'}">${res === null ? '—' : (res >= 0 ? 'मुनाफ़ा ' : 'घाटा ') + inr(Math.abs(res))}</b></div>
+  <div class="kv"><span>अगर सब बचे Coins भी निकल जाएँ</span><b style="color:${res === null ? 'inherit' : (res - open - liab) >= 0 ? 'var(--ok)' : 'var(--bad)'}">${res === null ? '—' : (res - open - liab >= 0 ? 'मुनाफ़ा ' : 'घाटा ') + inr(Math.abs(res - open - liab))}</b></div></div>
+  <div class="card m">“अगर सब बचे Coins भी निकल जाएँ” में खुली निकासी और यूज़र के बचे Coins का मूल्य दोनों घटाए गए हैं, यह सबसे सुरक्षित हिसाब है। टेस्ट मोड के ऐड से असली कमाई नहीं होती।</div>`;
+  $('revSave').onclick = async () => { const v = $('revIn').value.trim().replace(/,/g, ''); if (v !== '' && !(Number(v) >= 0)) return alert('सही संख्या लिखें।');
+    try { await db.collection('appSettings').doc('main').set({ adRevenue: v === '' ? '' : Number(v), adRevenueAt: new Date().toISOString(), admin: me.email }, { merge: true }); await logA('AdMob कमाई दर्ज', v, ''); await load(); } catch (e) { alert('नहीं हुआ: ' + (e.code || e.message)); } };
+}
+
+/* ===================== यूज़र पेज के अतिरिक्त खाने ===================== */
+function userExtra(r) {
+  const u = r.u, led = u.ledger || [], pos = {}, neg = {};
+  led.forEach(l => { const c = Number(l.coins) || 0; if (c > 0) pos[l.type] = (pos[l.type] || 0) + c; else if (c < 0) neg[l.type] = (neg[l.type] || 0) - c; });
+  const rowsOf = (o) => Object.keys(o).sort((a, b) => o[b] - o[a]).map(k => `<div class="kv"><span>${esc(k)}</span><b>${o[k]}</b></div>`).join('') || '<div class="m">कुछ नहीं।</div>';
+  const tk = u.tasks || [], st = (s) => tk.filter(t => t.status === s).length, offers = tk.filter(t => t.cat === 'Offers');
+  const ml = Object.keys(u.mastiLv || {}), mg = {}; ml.forEach(k => { const g = k.split(':')[0]; mg[g] = (mg[g] || 0) + 1; });
+  const ads = u.ads || { r: 0, i: 0, d: {} }, gameAds = (u.diaLog || []).filter(d => d.type === 'Game Reward').length;
+  return `<h2>📊 कुल हिसाब</h2><div class="grid">
+  <div class="stat"><span>Tasks शुरू</span><b>${tk.length}</b></div><div class="stat"><span>Tasks पूरे</span><b>${st('Completed')}</b></div>
+  <div class="stat"><span>Super Offer शुरू</span><b>${offers.length}</b></div><div class="stat"><span>Super Offer पूरे</span><b>${offers.filter(t => t.status === 'Completed').length}</b></div></div>
+  <div class="card"><div class="kv"><span>ऐड देखे (गिनती शुरू होने के बाद)</span><b>${(ads.r || 0) + (ads.i || 0)}</b></div>
+  <div class="kv"><span>— इनाम वाले (Rewarded)</span><b>${ads.r || 0}</b></div><div class="kv"><span>— गेम के बीच वाले (Interstitial)</span><b>${ads.i || 0}</b></div>
+  <div class="kv"><span>Play Game से 💎 पाए (ऐड देखकर)</span><b>${gameAds}</b></div><div class="kv"><span>💎 अभी बचे</span><b>${u.dia || 0}</b></div>
+  <div class="m" style="margin-top:6px">ऐड की गिनती नए अपडेट के बाद से शुरू होती है। पुराने ऐड गिने नहीं गए थे।</div></div>
+  <div class="card"><b>🎮 Masti Zone: ${ml.length} लेवल जीते</b>${Object.keys(mg).map(g => `<div class="kv"><span>${esc(g)}</span><b>${mg[g]}</b></div>`).join('') || '<div class="m">अभी कोई नहीं।</div>'}</div>
+  <h2>🪙 Coins कहाँ से आए</h2><div class="card">${rowsOf(pos)}</div>
+  <h2>↘️ Coins कहाँ खर्च हुए</h2><div class="card">${rowsOf(neg)}<div class="m" style="margin-top:6px">यह लेजर की ताज़ा एंट्री से बना है। बहुत पुरानी एंट्री हट चुकी हों तो आँकड़ा कम दिख सकता है।</div></div>`;
 }
 
 /* ---------- TASKS ---------- */
@@ -312,9 +469,9 @@ function pWd() {
 /* ---------- MORE ---------- */
 function pMore() {
   const sub = (location.hash.split('/')[1] || '');
-  const P = { promo: pPromo, logs: pLogs, coins: pCoins, notif: pNotif, fb: pFeedback, report: pReport, settings: pSettings, profile: pProfile }[sub]; if (P) return P();
+  const P = { growth: pGrowth, profit: pProfit, promo: pPromo, logs: pLogs, coins: pCoins, notif: pNotif, fb: pFeedback, report: pReport, settings: pSettings, profile: pProfile }[sub]; if (P) return P();
   const item = (c, ic, t, d, h) => `<a href="#more/${h}" class="mi"><div class="ic ${c}">${ICO[ic]}</div><div><b>${t}</b><div class="m">${d}</div></div><span class="go">खोलें ›</span></a>`;
-  $('view').innerHTML = item('c4', 'promo', 'Promotions', 'यूज़र के पोस्ट जाँचें', 'promo') + item('c6', 'coin', 'Coins और Rewards', 'Leaderboard, Referral, दरें', 'coins') + item('c5', 'bell', 'Notifications', 'यूज़र को संदेश भेजें', 'notif') + item('c2', 'chat', 'Feedback', 'यूज़र का Feedback मंज़ूर करें (' + fbRows.filter(f => f.status === 'pending').length + ' बाकी)', 'fb') + item('c1', 'chart', 'Reports', 'तारीख़ से रिपोर्ट, चार्ट, CSV', 'report') +
+  $('view').innerHTML = item('c2', 'users', 'ग्रोथ और रिटर्न यूज़र', 'कुल यूज़र, पहला/100वाँ/आखिरी, कौन लौटकर आ रहा है', 'growth') + item('c6', 'wd', 'मुनाफ़ा-घाटा', 'AdMob कमाई बनाम यूज़र को दिया इनाम', 'profit') + item('c4', 'promo', 'Promotions', 'यूज़र के पोस्ट जाँचें', 'promo') + item('c6', 'coin', 'Coins और Rewards', 'Leaderboard, Referral, दरें', 'coins') + item('c5', 'bell', 'Notifications', 'यूज़र को संदेश भेजें', 'notif') + item('c2', 'chat', 'Feedback', 'यूज़र का Feedback मंज़ूर करें (' + fbRows.filter(f => f.status === 'pending').length + ' बाकी)', 'fb') + item('c1', 'chart', 'Reports', 'तारीख़ से रिपोर्ट, चार्ट, CSV', 'report') +
     item('c7', 'shield', 'Security और Admin Logs', 'हर कार्रवाई का रिकॉर्ड', 'logs') + item('c8', 'cog', 'App Settings', 'हर फ़ीचर का चालू/बंद, Maintenance', 'settings') + item('c3', 'user', 'Admin Profile', esc(me.email), 'profile') +
     `<div class="card"><div class="row" style="margin:0"><button class="btn bad" id="out">बाहर निकलें (Logout)</button></div></div>`;
   $('out').onclick = () => firebase.auth().signOut();
@@ -399,7 +556,7 @@ function pLogs() {
   $('lq').oninput = (e) => { logQ = e.target.value; const p = e.target.selectionStart; pLogs(); const n = $('lq'); n.focus(); n.setSelectionRange(p, p); };
 }
 let featCfg = {};
-const FEAT_GROUPS = [["Home", [["checkin", "Daily Check-in"], ["captcha", "CAPTCHA Task"], ["superoffer", "Super Offer"], ["game", "Play Game"], ["mission", "Daily Mission"], ["exam", "College Booster"], ["watch", "Watch YouTube Video"]]], ["Explore Tasks", [["tile_survey", "Survey"], ["tile_quiz", "Quiz"], ["tile_offerwall", "Offerwall"], ["tile_reading", "Reading"], ["tile_feedback", "Feedback"]]], ["Offers की पट्टी", [["chip0", "App Install"], ["chip1", "Game"], ["chip2", "Shopping"], ["chip3", "Special"], ["chip4", "Premium"]]], ["गेम में विज्ञापन",[["gads","हर लेवल के बाद 3 विज्ञापन"]]],["Masti Zone (Home की पट्टी)", [["mz0", "Arrow Masti"], ["mz1", "Candy Masti"], ["mz2", "Number Masti"], ["mz3", "Bandar Masti"], ["mz4", "Ludo Masti"]]], ["Play Game के Task Partners", [["pp0", "Offer Pro"], ["pp1", "PubScale"], ["pp2", "Torox"], ["pp3", "CPX Research"], ["pp4", "Timewall"], ["pp5", "Lootably"], ["pp6", "Wannads"], ["pp7", "RevU"], ["pp8", "Growdeck"]]], ["Daily Mission के अंदर", [["ms_yt", "YouTube चैनल"], ["ms_tgbot", "Telegram बॉट"]]], ["रिवॉर्ड पाने के तरीके", [["more0", "Paid Surveys"], ["more1", "App Testing"], ["more2", "Website Reviews"], ["more3", "Mini Freelance Jobs"], ["more4", "Shopping Cashback"], ["more5", "Local Business Leads"], ["more6", "Sponsored Campaigns"], ["more7", "Business के लिए"], ["more8", "Watch & Get Rewards"], ["more9", "Daily Poll"], ["promote", "App Promote"]]], ["Redeem", [["rdamt10", "UPI ₹10"], ["rdamt20", "UPI ₹20"], ["rdamt25", "UPI ₹25"], ["rdamt50", "UPI ₹50"], ["rdamt70", "UPI ₹70"], ["rdamt100", "UPI ₹100"], ["rdamt200", "UPI ₹200"]]], ["Ads", [["ad_page", "Quiz/Reading में पेज बदलने पर Ad"]]], ["Profile", [["p_lead", "Leaderboard"], ["p_ref", "Refer & Get Rewards"], ["p_lang", "Language"]]]];
+const FEAT_GROUPS = [["Home", [["checkin", "Daily Check-in"], ["captcha", "CAPTCHA Task"], ["superoffer", "Super Offer"], ["game", "Play Game"], ["mission", "Daily Mission"], ["exam", "College Booster"], ["watch", "Watch YouTube Video"]]], ["Explore Tasks", [["tile_survey", "Survey"], ["tile_quiz", "Quiz"], ["tile_offerwall", "Offerwall"], ["tile_reading", "Reading"], ["tile_feedback", "Feedback"]]], ["Offers की पट्टी", [["chip0", "App Install"], ["chip1", "Game"], ["chip2", "Shopping"], ["chip3", "Special"], ["chip4", "Premium"]]], ["Admin पैनल के कार्ड",[["adm_growth","ग्रोथ और रिटर्न यूज़र कार्ड"],["adm_profit","मुनाफ़ा-घाटा कार्ड"]]],["गेम में विज्ञापन",[["gads","हर लेवल के बाद 3 विज्ञापन"]]],["Masti Zone (Home की पट्टी)", [["mz0", "Arrow Masti"], ["mz1", "Candy Masti"], ["mz2", "Number Masti"], ["mz3", "Bandar Masti"], ["mz4", "Ludo Masti"]]], ["Play Game के Task Partners", [["pp0", "Offer Pro"], ["pp1", "PubScale"], ["pp2", "Torox"], ["pp3", "CPX Research"], ["pp4", "Timewall"], ["pp5", "Lootably"], ["pp6", "Wannads"], ["pp7", "RevU"], ["pp8", "Growdeck"]]], ["Daily Mission के अंदर", [["ms_yt", "YouTube चैनल"], ["ms_tgbot", "Telegram बॉट"]]], ["रिवॉर्ड पाने के तरीके", [["more0", "Paid Surveys"], ["more1", "App Testing"], ["more2", "Website Reviews"], ["more3", "Mini Freelance Jobs"], ["more4", "Shopping Cashback"], ["more5", "Local Business Leads"], ["more6", "Sponsored Campaigns"], ["more7", "Business के लिए"], ["more8", "Watch & Get Rewards"], ["more9", "Daily Poll"], ["promote", "App Promote"]]], ["Redeem", [["rdamt10", "UPI ₹10"], ["rdamt20", "UPI ₹20"], ["rdamt25", "UPI ₹25"], ["rdamt50", "UPI ₹50"], ["rdamt70", "UPI ₹70"], ["rdamt100", "UPI ₹100"], ["rdamt200", "UPI ₹200"]]], ["Ads", [["ad_page", "Quiz/Reading में पेज बदलने पर Ad"]]], ["Profile", [["p_lead", "Leaderboard"], ["p_ref", "Refer & Get Rewards"], ["p_lang", "Language"]]]];
 const FEAT_LIST = FEAT_GROUPS.flatMap(g => g[1]);
 function pFeedback() {
   $('view').innerHTML = back + '<h2>💬 Feedback (ताज़ा 50)</h2>' + (fbRows.map(f => `<div class="card"><div class="sp"><b>${esc(f.name || '')} · ${esc(f.uid2 || '')}</b><span class="tag ${f.status === 'approved' ? 'ok' : f.status === 'rejected' ? 'bad' : ''}">${esc(f.status)}</span></div>
