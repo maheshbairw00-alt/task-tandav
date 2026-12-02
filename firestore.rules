@@ -7,16 +7,48 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.auth.token.email in ['maheshbairw00@gmail.com'];
     }
+    function today() {
+      return request.time.year() * 10000 + request.time.month() * 100 + request.time.day();
+    }
+    function n(d, k) { return d.get(k, 0); }
+    /* ऊपरी फ़ील्ड: इन्हीं पर भरोसा है। नीचे का `data` टेक्स्ट सिर्फ़ ऐप का डेटा है, हिसाब का सबूत नहीं */
     function validDoc() {
-      return request.resource.data.keys().hasOnly(['data','ts','name','email','coins','earned'])
+      return request.resource.data.keys().hasOnly(['data','ts','name','email','coins','earned','dDay','dEarn','wdReq','wdBack','wdLock'])
         && request.resource.data.data is string
-        && request.resource.data.data.size() < 900000;
+        && request.resource.data.data.size() < 900000
+        && request.resource.data.coins is number && request.resource.data.coins >= 0
+        && request.resource.data.earned is number && request.resource.data.earned >= 0;
+    }
+    /* यूज़र का अपना बदलाव: Coins सिर्फ़ तीन तरह से बदल सकते हैं - कमाई (एक बार में <=500, दिन में <=1000),
+       निकासी का अनुरोध (Coins कटें, wdReq बढ़े) और Pending अनुरोध रद्द करना (Coins लौटें, wdBack बढ़े) */
+    function ownerOk() {
+      let o = resource.data;
+      let w = request.resource.data;
+      let e = w.earned - o.earned;
+      let r = n(w, 'wdReq') - n(o, 'wdReq');
+      let b = n(w, 'wdBack') - n(o, 'wdBack');
+      let base = n(o, 'dDay') == today() ? n(o, 'dEarn') : 0;
+      return e >= 0 && e <= 500
+        && r >= 0 && r <= 100
+        && b >= 0
+        && w.coins == o.coins + e - 100 * r + 100 * b
+        && n(w, 'wdLock') == n(o, 'wdLock')
+        && n(w, 'wdBack') <= n(w, 'wdReq') - n(w, 'wdLock')
+        && n(w, 'dDay') == today()
+        && n(w, 'dEarn') == base + e
+        && n(w, 'dEarn') <= 1000;
+    }
+    function createOk() {
+      let w = request.resource.data;
+      return w.coins <= 400 && w.earned <= 400
+        && n(w, 'wdReq') == 0 && n(w, 'wdBack') == 0 && n(w, 'wdLock') == 0
+        && n(w, 'dDay') == today() && n(w, 'dEarn') == w.earned;
     }
 
     match /users/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
-      allow create: if request.auth != null && request.auth.uid == uid && validDoc();
-      allow update: if request.auth != null && (request.auth.uid == uid || isAdmin()) && validDoc();
+      allow create: if request.auth != null && request.auth.uid == uid && validDoc() && createOk();
+      allow update: if request.auth != null && validDoc() && (isAdmin() || (request.auth.uid == uid && ownerOk()));
       allow delete: if false;
     }
 

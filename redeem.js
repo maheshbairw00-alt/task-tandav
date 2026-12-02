@@ -70,7 +70,7 @@ function rdSubmit(a) {
   $('rdSend').disabled = true;                          // दोबारा दबाने से डुप्लीकेट अनुरोध नहीं बनेगा
   const now = new Date().toISOString(), id = uid('WD');
   u.pay.upi = v1; u.pay.upiName = nm; u.pay.verified = false;
-  u.coins -= need;
+  u.coins -= need; u.wdReq = (u.wdReq || 0) + a;
   u.withdrawals.unshift({ id, amount: a, coins: need, method: 'upi', dest: 'UPI ' + maskUpi(v1), status: 'Pending', at: now, upd: now, log: [{ s: 'Pending', at: now }] });
   u.ledger.unshift({ id: uid('TXN'), type: 'Withdrawal', coins: -need, at: now, ref: id });
   api.saveUser(u); closeModal(); walletTab = 'pending'; toast('अनुरोध भेज दिया: ₹' + a); go('wallet');

@@ -618,7 +618,7 @@ function walSubmit() {
   if (m === 'upi' ? !u.pay.upi : !u.pay.acc) { closeModal(); walletTab = 'pay'; walMethod = m; viewWallet(); return toast('पहले Payment Details सेव करें'); }
   $('wSubmit').disabled = true;                       // दोबारा दबाने से डुप्लीकेट Request नहीं बनेगी
   const now = new Date().toISOString(), id = uid('WD');
-  u.coins -= coins;
+  u.coins -= coins; u.wdReq = (u.wdReq || 0) + amt;
   u.withdrawals.unshift({ id, amount: amt, coins, method: m, dest: m === 'upi' ? 'UPI ' + maskUpi(u.pay.upi) : 'Bank ' + maskAcc(u.pay.acc), status: 'Pending', at: now, upd: now, log: [{ s: 'Pending', at: now }] });
   u.ledger.unshift({ id: uid('TXN'), type: 'Withdrawal', coins: -coins, at: now, ref: id });
   api.saveUser(u); closeModal(); walletTab = 'pending'; toast('Request भेज दी गई: ₹' + amt); viewWallet();
@@ -629,7 +629,7 @@ function walCancel(id) {
   if (!confirm('Request रद्द करें? Coins वापस मिल जाएँगे।')) return;
   const now = new Date().toISOString();
   w.status = 'Cancelled'; w.upd = now; w.log.push({ s: 'Cancelled', at: now });
-  u.coins += w.coins; u.ledger.unshift({ id: uid('TXN'), type: 'Withdrawal Refund', coins: w.coins, at: now, ref: w.id });
+  u.coins += w.coins; u.wdBack = (u.wdBack || 0) + w.amount; u.ledger.unshift({ id: uid('TXN'), type: 'Withdrawal Refund', coins: w.coins, at: now, ref: w.id });
   api.saveUser(u); toast('Request रद्द हुई, Coins वापस आ गए'); viewWallet();
 }
 function viewWallet() {

@@ -11,26 +11,34 @@ function clWarn(e) {
   try { console.warn('cloud', e); } catch (x) {}
   if (CL_WARNED) return; CL_WARNED = true;
   const denied = e && e.code === 'permission-denied';
-  toast(denied ? '☁️ Firestore Rules अभी नहीं लगे। डेटा फ़ोन में सुरक्षित है।' : '☁️ क्लाउड से नहीं जुड़ पाया। डेटा फ़ोन में सुरक्षित है।');
+  toast(denied ? '☁️ क्लाउड ने यह बदलाव नहीं माना (फ़ोन की तारीख़/समय या सीमा जाँचें)। डेटा फ़ोन में सुरक्षित है।' : '☁️ क्लाउड से नहीं जुड़ पाया। डेटा फ़ोन में सुरक्षित है।');
 }
 
 /* क्लाउड में जाने वाला रूप: पूरा यूज़र एक टेक्स्ट में, ऊपर से नाम/ईमेल/Coins देखने के लिए अलग */
-function clPayload(u) {
+function clDayNum() { const d = new Date(); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); }
+/* `old` = क्लाउड में पहले से रखा दस्तावेज़ (दैनिक सीमा की गिनती और निकासी का हिसाब उसी से बनता है) */
+function clPayload(u, old) {
+  const o = old || {};
   const c = JSON.parse(JSON.stringify(u));
   let s = JSON.stringify(c);
   if (s.length > 850000) {
     ['ledger', 'diaLog'].forEach((k) => { if (Array.isArray(c[k])) c[k] = c[k].slice(0, 300); });
     s = JSON.stringify(c);
   }
-  return { data: s, ts: u._ts || Date.now(), name: String(u.name || ''), email: String(u.email || ''), coins: Number(u.coins) || 0, earned: Number(u.earned) || 0 };
+  const day = clDayNum(), earned = Number(u.earned) || 0, oEarned = Number(o.earned) || 0;
+  const oToday = (Number(o.dDay) || 0) === day ? (Number(o.dEarn) || 0) : 0;
+  const dEarn = old ? oToday + Math.max(0, earned - oEarned) : earned;
+  return { data: s, ts: u._ts || Date.now(), name: String(u.name || ''), email: String(u.email || ''), coins: Number(u.coins) || 0, earned: earned,
+    dDay: day, dEarn: dEarn, wdReq: Number(u.wdReq) || 0, wdBack: Number(u.wdBack) || 0, wdLock: old ? (Number(o.wdLock) || 0) : 0 };
 }
 
 async function clPush(u) {
   if (!CL_OK || !CL_READY || !u || !u.uid || u.mobile !== clKey(u.uid)) return;
   try {
     const ref = clDb().collection('users').doc(u.uid);
-    try { const cs = await ref.get(); if (cs.exists && cs.data().data) { const cd = JSON.parse(cs.data().data); if (cd.blocked && !u.blocked) { u.blocked = true; u.blockReason = cd.blockReason || ''; } } } catch (e) {}
-    await ref.set(clPayload(u)); CL_DIRTY = false;
+    let old = null;
+    try { const cs = await ref.get(); if (cs.exists) { old = cs.data(); if (old.data) { const cd = JSON.parse(old.data); if (cd.blocked && !u.blocked) { u.blocked = true; u.blockReason = cd.blockReason || ''; } } } } catch (e) {}
+    await ref.set(clPayload(u, old)); CL_DIRTY = false;
   }
   catch (e) { CL_DIRTY = true; clWarn(e); clearTimeout(CL_TIMER); CL_TIMER = setTimeout(clSchedule, 20000); }
 }

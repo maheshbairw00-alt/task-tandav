@@ -123,7 +123,13 @@ async function load() {
   $('view').innerHTML = '<div class="m" style="padding:20px">लोड हो रहा है…</div>';
   try {
     const snap = await db.collection('users').get(); rows = [];
-    snap.forEach(d => { try { const x = d.data(); rows.push({ id: d.id, u: JSON.parse(x.data), ts: x.ts }); } catch (e) {} });
+    snap.forEach(d => { try { const x = d.data(); const u = JSON.parse(x.data);
+      /* Coins/कमाई/निकासी का भरोसेमंद हिसाब ऊपर के जाँचे हुए फ़ील्ड से लो, यूज़र के भेजे टेक्स्ट से नहीं */
+      u.coins = Number(x.coins) || 0; u.earned = Number(x.earned) || 0;
+      const real = (Number(x.wdReq) || 0) - (Number(x.wdBack) || 0);
+      const claimed = (u.withdrawals || []).filter(w => !['Rejected', 'Cancelled', 'Failed'].includes(w.status)).reduce((s, w) => s + (Number(w.amount) || 0), 0);
+      u._wdBad = claimed > real;
+      rows.push({ id: d.id, u: u, ts: x.ts, top: x }); } catch (e) {} });
   } catch (e) { $('view').innerHTML = '<div class="card err">डेटा नहीं मिला: ' + esc(e.code || e.message) + '<br>Firestore Rules में Admin वाला हिस्सा लगा है?</div>'; return; }
   logs = [];
   try { const s = await db.collection('adminLogs').orderBy('at', 'desc').limit(200).get(); s.forEach(d => logs.push(d.data())); } catch (e) { /* Rules में adminLogs अभी न हो तो छोड़ दो */ }
@@ -455,6 +461,7 @@ function pWd() {
     <div style="margin-top:4px"><a href="#users/${esc(x.r.id)}">${esc(u.name)}</a> <span class="m">· ${esc(u.email || '')}</span></div>
     <div>UPI: <code>${esc(upi)}</code> ${nm ? '(' + esc(nm) + ')' : ''}</div>
     <div class="m">Request ${fdt(w.at)} · ID ${esc(w.id)}${w.payRef ? ' · Ref ' + esc(w.payRef) : ''}${w.reason ? ' · कारण: ' + esc(w.reason) : ''}</div>
+    ${u._wdBad ? '<div class="m" style="color:var(--bad);font-weight:700">⚠️ इस यूज़र के Request का जाँचा हुआ हिसाब मेल नहीं खाता। भुगतान मत करो, पहले जाँचो।</div>' : ''}
     <div class="m">कुल कमाई ${u.earned || 0} · बचे Coins ${u.coins || 0} · पहले निकाले ${inr(u.withdrawn || 0)}${u.blocked ? ' · <b style="color:var(--bad)">यूज़र ब्लॉक है</b>' : ''}</div>
     ${sm !== null ? '<div class="tag warn" style="margin-top:6px">⚠ लेजर हिसाब नहीं मिलता</div>' : ''}
     ${(w.log || []).length ? `<details><summary class="m">इतिहास (${w.log.length})</summary>${w.log.map(l => `<div class="m">${esc(wl(l.s))} · ${fdt(l.at)}${l.by ? ' · ' + esc(l.by) : ''}</div>`).join('')}</details>` : ''}
@@ -596,9 +603,15 @@ async function change(uid, fn, log) {
   const ref = db.collection('users').doc(uid);
   await db.runTransaction(async (t) => {
     const s = await t.get(ref); if (!s.exists) throw new Error('यूज़र नहीं मिला');
-    const u = JSON.parse(s.data().data); fn(u); if (!u.ledger) u.ledger = [];
+    const old = s.data(), u = JSON.parse(old.data);
+    /* जाँचे हुए (ऊपरी) आँकड़े: Admin का बदलाव इन्हीं पर जुड़ता है, यूज़र के टेक्स्ट के आँकड़ों पर नहीं */
+    const top = { coins: Number(old.coins) || 0, earned: Number(old.earned) || 0, wdReq: Number(old.wdReq) || 0, wdBack: Number(old.wdBack) || 0, wdLock: Number(old.wdLock) || 0, dDay: Number(old.dDay) || 0, dEarn: Number(old.dEarn) || 0 };
+    u.coins = top.coins; u.earned = top.earned; u.wdReq = top.wdReq; u.wdBack = top.wdBack;
+    fn(u, top); if (!u.ledger) u.ledger = [];
+    top.coins = Math.max(0, Number(u.coins) || 0); top.earned = Math.max(0, Number(u.earned) || 0);
+    u.coins = top.coins; u.earned = top.earned; u.wdReq = top.wdReq; u.wdBack = top.wdBack;
     u._ts = Date.now();
-    t.set(ref, { data: JSON.stringify(u), ts: u._ts, name: String(u.name || ''), email: String(u.email || ''), coins: Number(u.coins) || 0, earned: Number(u.earned) || 0 });
+    t.set(ref, { data: JSON.stringify(u), ts: u._ts, name: String(u.name || ''), email: String(u.email || ''), coins: top.coins, earned: top.earned, dDay: top.dDay, dEarn: top.dEarn, wdReq: top.wdReq, wdBack: top.wdBack, wdLock: top.wdLock });
     t.set(db.collection('adminLogs').doc(), Object.assign({ at: new Date().toISOString(), admin: me.email, uid }, log));
   });
 }
@@ -611,13 +624,14 @@ async function wdAct(to, uid, wid) {
   } else if (to === 'Rejected') { reason = (prompt('नामंज़ूर करने का कारण लिखें (ज़रूरी). Coins यूज़र को लौट जाएँगे:') || '').trim(); if (reason.length < 3) return alert('कारण ज़रूरी है।'); }
   else if (!confirm(wl(to) + ' में बदलें?')) return;
   try {
-    await change(uid, (u) => {
+    await change(uid, (u, top) => {
       const w = (u.withdrawals || []).find(x => x.id === wid); if (!w || !OPEN.includes(w.status)) throw new Error('Request पहले ही बदल चुकी है');
       if (to !== 'Rejected' && !(NEXT[w.status] || []).includes(to)) throw new Error('यह बदलाव इस स्थिति से नहीं हो सकता');
       if (to === 'Completed' && (w.payRef || w.status === 'Completed')) throw new Error('यह पहले ही Paid है');
       const now = new Date().toISOString(); w.upd = now; w.log = w.log || [];
+      if (w.status === 'Pending' && to !== 'Rejected') top.wdLock += w.amount;                         // Pending से आगे बढ़ते ही यूज़र Request रद्द नहीं कर सकता
       if (to === 'Completed') { w.status = 'Completed'; w.payRef = ref; u.withdrawn = (u.withdrawn || 0) + w.amount; }
-      else if (to === 'Rejected') { w.status = 'Rejected'; w.reason = reason; u.coins = (u.coins || 0) + w.coins; u.ledger.unshift({ id: uidn('TXN'), type: 'Withdrawal Refund', coins: w.coins, at: now, ref: w.id }); }
+      else if (to === 'Rejected') { if (w.status !== 'Pending') top.wdLock = Math.max(0, top.wdLock - w.amount); top.wdBack += w.amount; w.status = 'Rejected'; w.reason = reason; u.coins = (u.coins || 0) + w.coins; u.ledger.unshift({ id: uidn('TXN'), type: 'Withdrawal Refund', coins: w.coins, at: now, ref: w.id }); }
       else w.status = to;
       w.log.push({ s: w.status, at: now, by: me.email });
     }, { action: 'निकासी: ' + wl(to), target: wid, detail: to === 'Completed' ? 'Ref ' + ref : reason });
