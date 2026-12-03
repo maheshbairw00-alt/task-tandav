@@ -24,7 +24,7 @@ function exCredit(u, ch, kind, coins) {
   if (r.rew[kind]) return { coins: 0, note: 'इस अध्याय का यह Reward पहले मिल चुका है' };
   if (u.examDay.c + coins > EX_DAY_MAX) return { coins: 0, note: 'आज की College Booster सीमा (' + EX_DAY_MAX + ' Coins) पूरी हो गई, कल फिर कोशिश करें' };
   const now = new Date().toISOString(), tx = uid('TXN');
-  r.rew[kind] = tx; u.examDay.c += coins; u.coins += coins; u.earned += coins;
+  r.rew[kind] = tx; u.examDay.c += coins; u.coins += coins; u.earned += coins; srvEarn('exam', coins, ch.id + ':' + kind);
   u.ledger.unshift({ id: tx, type: 'College Booster', coins, at: now, ref: ch.id + ':' + kind });
   return { coins, note: '', tx };
 }

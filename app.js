@@ -92,7 +92,7 @@ const api = {
     u.streak = gap > 1 ? 1 : u.streak + 1;
     u.lastCheckin = todayStr();
     const c = rewardForDay(u.streak), b = bonusForDay(u.streak), at = new Date().toISOString();
-    u.coins += c + b; u.earned += c + b;
+    u.coins += c + b; u.earned += c + b; srvEarn('checkin', c + b, 'ck' + u.lastCheckin);
     u.ledger.unshift({ id: 'TXN' + Date.now().toString(36).toUpperCase(), type: 'Daily Check-in', coins: c, at, demo: true });
     if (b) u.ledger.unshift({ id: 'TXB' + Date.now().toString(36).toUpperCase(), type: 'Check-in Bonus', coins: b, at, demo: true });
     this.saveUser(u); return { ok: true, coins: c, bonus: b, day: u.streak };
@@ -140,7 +140,7 @@ function mastiCoin(gid, lv) {
     const u = api.currentUser(); lv = Number(lv);
     if (!u || !/^[a-z]+$/.test(String(gid)) || !(lv >= 1 && lv <= MASTI_MAX)) return false;
     u.mastiLv = u.mastiLv || {}; const k = gid + ':' + lv; if (u.mastiLv[k]) return false;
-    u.mastiLv[k] = 1; u.coins = (u.coins || 0) + MASTI_COIN; u.earned = (u.earned || 0) + MASTI_COIN;
+    u.mastiLv[k] = 1; u.coins = (u.coins || 0) + MASTI_COIN; u.earned = (u.earned || 0) + MASTI_COIN; srvEarn('masti', MASTI_COIN, k);
     u.ledger = u.ledger || []; u.ledger.unshift({ id: 'TXM' + Date.now().toString(36).toUpperCase() + lv, type: 'Masti Level Reward', coins: MASTI_COIN, at: new Date().toISOString(), ref: gid + ' L' + lv });
     api.saveUser(u); return true;
   } catch (e) { return false; }
@@ -481,7 +481,7 @@ function viewCaptcha() {
     u.captchaHistory.unshift({ id, at: new Date().toISOString(), ok, coins: ok ? CAP_REWARD : 0 });
     u.captchaHistory = u.captchaHistory.slice(0, 200);
     if (ok) {
-      u.captchaCount += 1; u.coins += CAP_REWARD; u.earned += CAP_REWARD;
+      u.captchaCount += 1; u.coins += CAP_REWARD; u.earned += CAP_REWARD; srvEarn('captcha', CAP_REWARD, id);
       u.ledger.unshift({ id, type: 'CAPTCHA Reward', coins: CAP_REWARD, at: new Date().toISOString(), demo: true });
     }
     api.saveUser(u); paint();
@@ -610,26 +610,31 @@ function walWithdrawSheet() {
     <button class="btn soft" style="margin-top:10px" id="closeSheet">बंद करें</button>`;
   $('modal').classList.remove('hidden'); $('closeSheet').onclick = closeModal; $('wSubmit').onclick = walSubmit;
 }
-function walSubmit() {
+async function walSubmit() {
   const u = walUser(), err = (m) => { $('wErr').textContent = m; };
   const amt = Number($('wAmt').value), m = $('wMethod').value;
   if (!Number.isInteger(amt) || amt < MIN_WD_RS) return err('न्यूनतम ₹' + MIN_WD_RS + ' की पूरी रकम (बिना पैसे के) डालें।');
   const coins = amt * 100; if (coins > u.coins) return err('उपलब्ध Coins कम हैं।');
   if (m === 'upi' ? !u.pay.upi : !u.pay.acc) { closeModal(); walletTab = 'pay'; walMethod = m; viewWallet(); return toast('पहले Payment Details सेव करें'); }
   $('wSubmit').disabled = true;                       // दोबारा दबाने से डुप्लीकेट Request नहीं बनेगी
+  err('सर्वर से जाँच हो रही है…');
+  let sr; try { await srvFlush(); sr = await srvCall('/redeem', { amount: amt }); } catch (e) { sr = { ok: false, why: 'net' }; }
+  if (!sr.ok) { $('wSubmit').disabled = false; return err(sr.why === 'coins' ? 'सर्वर के हिसाब से Coins कम हैं।' : sr.why === 'net' || sr.why === 'busy' || sr.why === 'server' ? 'नेट या सर्वर की दिक्कत है। थोड़ी देर बाद फिर कोशिश करें।' : 'सर्वर ने यह रकम नहीं मानी।'); }
   const now = new Date().toISOString(), id = uid('WD');
-  u.coins -= coins; u.wdReq = (u.wdReq || 0) + amt;
+  srvApply(u, sr);
   u.withdrawals.unshift({ id, amount: amt, coins, method: m, dest: m === 'upi' ? 'UPI ' + maskUpi(u.pay.upi) : 'Bank ' + maskAcc(u.pay.acc), status: 'Pending', at: now, upd: now, log: [{ s: 'Pending', at: now }] });
   u.ledger.unshift({ id: uid('TXN'), type: 'Withdrawal', coins: -coins, at: now, ref: id });
   api.saveUser(u); closeModal(); walletTab = 'pending'; toast('Request भेज दी गई: ₹' + amt); viewWallet();
 }
-function walCancel(id) {
+async function walCancel(id) {
   const u = walUser(), w = u.withdrawals.find(x => x.id === id);
   if (!w || w.status !== 'Pending') return toast('यह Request रद्द नहीं हो सकती।');
   if (!confirm('Request रद्द करें? Coins वापस मिल जाएँगे।')) return;
+  let sr; try { await srvFlush(); sr = await srvCall('/cancel', { amount: w.amount }); } catch (e) { sr = { ok: false, why: 'net' }; }
+  if (!sr.ok) return toast(sr.why === 'locked' ? 'यह Request अब रद्द नहीं हो सकती (Admin देख चुका है)।' : 'नेट या सर्वर की दिक्कत है। थोड़ी देर बाद फिर कोशिश करें।');
   const now = new Date().toISOString();
   w.status = 'Cancelled'; w.upd = now; w.log.push({ s: 'Cancelled', at: now });
-  u.coins += w.coins; u.wdBack = (u.wdBack || 0) + w.amount; u.ledger.unshift({ id: uid('TXN'), type: 'Withdrawal Refund', coins: w.coins, at: now, ref: w.id });
+  srvApply(u, sr); u.ledger.unshift({ id: uid('TXN'), type: 'Withdrawal Refund', coins: w.coins, at: now, ref: w.id });
   api.saveUser(u); toast('Request रद्द हुई, Coins वापस आ गए'); viewWallet();
 }
 function viewWallet() {
@@ -690,10 +695,35 @@ function viewProfile() {
       <div style="flex:1;min-width:0"><b style="font-size:17px">${esc(u.name)}</b><div class="hint">User ID: ${esc(u.id)}</div><div class="hint">Member since: ${esc(u.created)}</div><span class="bd">✓ Mobile Verified</span></div></div>
       <button class="btn soft" style="margin-top:12px" data-pm="edit">Edit Profile</button></div>
     <div class="menu">${items.filter(([i, n, k]) => !['lead', 'ref', 'lang'].includes(k) || feat('p_' + k)).map(([i, n, k]) => `<button class="mrow" data-pm="${k}"><span class="mi">${i}</span>${n}${k === 'ntf' && unread ? ` <span class="bd pn">${unread}</span>` : ''}<span class="ar">›</span></button>`).join('')}
+      <button class="mrow out" data-pm="del"><span class="mi">🗑️</span>खाता मिटाएँ<span class="ar">›</span></button>
       <button class="mrow out" data-pm="logout"><span class="mi">🚪</span>Logout<span class="ar">›</span></button></div>
   </div>${navHTML('profile')}`;
   bindNav();
   document.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => PRF[b.dataset.pm]());
+}
+
+/* खाता हमेशा के लिए मिटाना (Google Play की ज़रूरी शर्त): सर्वर पहले क्लाउड का डेटा और लॉगिन मिटाता है, फिर फ़ोन का */
+function prfDelete() {
+  const u = prfUser(), pend = (u.withdrawals || []).some(w => w.status === 'Pending');
+  prfSheet(`<h3>खाता मिटाएँ</h3><div class="sub">आपका खाता, Coins, इतिहास और सेव किया डेटा हमेशा के लिए मिट जाएगा। यह वापस नहीं होगा।</div>
+    ${pend ? '<div class="err" style="color:var(--danger);font-size:13px;margin-bottom:10px">आपकी Pending निकासी है। पहले उसे रद्द करें या पूरी होने दें।</div>' : ''}
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-bottom:10px"><input type="checkbox" id="dlOk" style="margin-top:3px"><span>मैं समझता हूँ कि सब कुछ हमेशा के लिए मिट जाएगा।</span></label>
+    <div class="err" id="dlErr" style="color:var(--danger);font-size:12px;margin-bottom:8px"></div>
+    <button class="btn" id="dlGo" style="background:var(--danger);color:#fff">खाता हमेशा के लिए मिटाएँ</button>`);
+  $('dlGo').onclick = async () => {
+    const err = (m) => { $('dlErr').textContent = m; };
+    const cur = prfUser();
+    if ((cur.withdrawals || []).some(w => w.status === 'Pending')) return err('आपकी Pending निकासी है। पहले उसे रद्द करें।');
+    if (!$('dlOk').checked) return err('पहले बॉक्स पर टिक करें।');
+    $('dlGo').disabled = true; err('मिटा रहे हैं…');
+    let r; try { await srvFlush(); r = await srvCall('/delete', {}); } catch (e) { r = { ok: false, why: 'net' }; }
+    if (!r.ok) { $('dlGo').disabled = false; return err(r.why === 'pending' ? 'आपकी Pending निकासी है। पहले उसे रद्द करें।' : 'अभी मिटाया नहीं जा सका। नेट जाँचकर फिर कोशिश करें।'); }
+    window.CL_NOPUSH = true;                                  // मिटाने के बाद फ़ोन का डेटा क्लाउड में वापस न जाए
+    try { const all = api.users(); delete all[cur.mobile]; LS.set('users', all); } catch (e) {}
+    try { localStorage.removeItem('tt_srvq'); LS.del('session'); } catch (e) {}
+    try { if (typeof AU_OK !== 'undefined' && AU_OK) await firebase.auth().signOut(); } catch (e) {}
+    closeModal(); toast('खाता मिट गया। आपका डेटा हटा दिया गया है।'); go('login');
+  };
 }
 
 /* STEP B: Edit Profile + Personal Information */
@@ -815,7 +845,7 @@ function prfAbout() {
     lnk('YouTube चैनल', 'https://www.youtube.com/@SuperPro-k5o') + lnk('Telegram', 'https://t.me/Superpro_1Fast_Bot') +
     (mail ? lnk('ईमेल भेजें', 'mailto:' + encodeURIComponent(mail).replace('%40', '@')) : ''));
 }
-const PRF = { edit: prfEdit, info: prfInfo, act: prfActivity, ntf: prfNotifs, lead: prfLead, ref: prfRefer, lang: prfLang, sup: prfSupport, sec: prfSecurity, terms: prfTerms, about: prfAbout, logout: () => { if (confirm('Logout करना है?')) { api.logout(); go('login'); } } };
+const PRF = { edit: prfEdit, info: prfInfo, act: prfActivity, ntf: prfNotifs, lead: prfLead, ref: prfRefer, lang: prfLang, sup: prfSupport, sec: prfSecurity, terms: prfTerms, about: prfAbout, del: prfDelete, logout: () => { if (confirm('Logout करना है?')) { api.logout(); go('login'); } } };
 
 /* ---------- COMMUNITY ---------- */
 /* DEMO: पोस्ट इसी फ़ोन में सेव होती हैं (इस फ़ोन के सारे अकाउंट एक-दूसरे की पोस्ट देखते हैं)।

@@ -89,7 +89,7 @@ function prDecide(id) {
   if (!c) { p.status = 'rejected'; p.note = prFmt(PR_MIN_VIEWS) + ' से कम Views'; api.saveUser(u); toast('नामंज़ूर: ' + p.note); return viewPromote(); }
   const now = new Date().toISOString(), tx = uid('TXN');
   p.status = 'approved'; p.coins = c; p.tx = tx; p.note = '';
-  u.coins += c; u.earned += c;
+  u.coins += c; u.earned += c; srvEarn('promote', c, id);
   u.ledger.unshift({ id: tx, type: 'App Promote', coins: c, at: now, ref: id });
   api.saveUser(u); toast('+' + c + ' Coins मिले'); viewPromote();
 }

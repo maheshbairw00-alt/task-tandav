@@ -58,7 +58,7 @@ function rdConfirm(a) {
     <button class="btn soft" style="margin-top:10px" id="rdClose">बंद करें</button>`;
   $('modal').classList.remove('hidden'); $('rdClose').onclick = closeModal; $('rdSend').onclick = () => rdSubmit(a);
 }
-function rdSubmit(a) {
+async function rdSubmit(a) {
   const u = walUser(), err = m => { $('rdErr').textContent = m; }, v1 = $('rdU1').value.trim(), v2 = $('rdU2').value.trim(), nm = $('rdNm').value.trim(), need = a * RD_COINS_PER_RS;
   if (!RD_AMOUNTS.includes(a)) return err('यह रकम उपलब्ध नहीं है।');
   if (rdCounted(u).length >= RD_MAX_REQ) return err(RD_WINDOW_HR + ' घंटे की सीमा पूरी हो गई।');
@@ -68,9 +68,12 @@ function rdSubmit(a) {
   if (nm.length < 3) return err('खाताधारक का नाम लिखें।');
   if (!$('rdOk').checked) return err('पहले UPI ID जाँचने वाले बॉक्स पर टिक करें।');
   $('rdSend').disabled = true;                          // दोबारा दबाने से डुप्लीकेट अनुरोध नहीं बनेगा
+  err('सर्वर से जाँच हो रही है…');
+  let sr; try { await srvFlush(); sr = await srvCall('/redeem', { amount: a }); } catch (e) { sr = { ok: false, why: 'net' }; }
+  if (!sr.ok) { $('rdSend').disabled = false; return err(sr.why === 'coins' ? 'सर्वर के हिसाब से Coins कम हैं।' : sr.why === 'net' || sr.why === 'busy' || sr.why === 'server' ? 'नेट या सर्वर की दिक्कत है। थोड़ी देर बाद फिर कोशिश करें।' : 'सर्वर ने यह रकम नहीं मानी।'); }
   const now = new Date().toISOString(), id = uid('WD');
   u.pay.upi = v1; u.pay.upiName = nm; u.pay.verified = false;
-  u.coins -= need; u.wdReq = (u.wdReq || 0) + a;
+  srvApply(u, sr);
   u.withdrawals.unshift({ id, amount: a, coins: need, method: 'upi', dest: 'UPI ' + maskUpi(v1), status: 'Pending', at: now, upd: now, log: [{ s: 'Pending', at: now }] });
   u.ledger.unshift({ id: uid('TXN'), type: 'Withdrawal', coins: -need, at: now, ref: id });
   api.saveUser(u); closeModal(); walletTab = 'pending'; toast('अनुरोध भेज दिया: ₹' + a); go('wallet');

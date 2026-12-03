@@ -14,27 +14,18 @@ function viewOfferwall() {
 
 /* ---------- Offerwall के coins: Cloudflare Worker से लेना ---------- */
 const OW_API = 'https://tt-coins.maheshbairw00.workers.dev';
-let owBusy = false;
+let owBusy = false, owDrained = false;
+/* Offerwall के Coins अब सर्वर सीधे खाते में जोड़ता है; ऐप सिर्फ़ असली बैलेंस खींचता है */
 async function owClaim() {
   if (!OW_API || owBusy) return; owBusy = true;
   try {
-    const fu = firebase.auth().currentUser, u = api.currentUser(); if (!fu || !u) return;
-    const tk = await fu.getIdToken();
-    const r = await fetch(OW_API + '/pending', { headers: { Authorization: 'Bearer ' + tk } }); if (!r.ok) return;
-    const items = (await r.json()).items || []; if (!items.length) return;
-    const done = [], now = new Date().toISOString(); let add = 0;
-    items.forEach(it => {
-      const ref = 'pubscale:' + it.token;
-      if (!u.ledger.some(l => l.ref === ref)) { const c = Math.floor(Number(it.value)); if (c > 0) { u.coins += c; u.earned += c; add += c; u.ledger.unshift({ id: uid('TXN'), type: 'Offerwall Reward', coins: c, at: now, ref }); } }
-      done.push(it.token);
-    });
-    if (add) { api.saveUser(u); toast('🎉 Offerwall से ' + add + ' Coins मिले'); }
-    await fetch(OW_API + '/ack', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ tokens: done }) });
-    if (add && typeof route === 'function') route();
+    const fu = firebase.auth().currentUser; if (!fu) return;
+    if (!owDrained) { const tk = await fu.getIdToken(); const r = await fetch(OW_API + '/pending', { headers: { Authorization: 'Bearer ' + tk } }); if (r.ok) owDrained = true; }   // पुराने बचे Coins एक बार सर्वर में जमा
+    if (typeof srvMe === 'function') await srvMe();
   } catch (e) { console.warn('owClaim', e); } finally { owBusy = false; }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(owClaim, 1200); });
-setTimeout(owClaim, 5000); setInterval(owClaim, 60000);
+setTimeout(owClaim, 5000);
 
 /* ---------- Welcome Bonus: ₹4 (400 Coins), पहली बार लॉगिन पर, हर खाते को एक बार (Worker से पक्का) ---------- */
 let wbBusy = false;
@@ -45,10 +36,11 @@ async function owWelcome() {
     const tk = await fu.getIdToken();
     const r = await fetch(OW_API + '/welcome', { method: 'POST', headers: { Authorization: 'Bearer ' + tk } }); if (!r.ok) return;
     const j = await r.json();
+    if (j.retry) return;                       // सर्वर तक खाता अभी नहीं पहुँचा: बाद में फिर कोशिश
     if (j.granted && !u.ledger.some(l => l.ref === 'welcome')) {
-      const c = Math.floor(Number(j.coins)) || 0;
-      if (c > 0) { u.coins += c; u.earned += c; u.ledger.unshift({ id: uid('TXN'), type: 'Welcome Bonus', coins: c, at: new Date().toISOString(), ref: 'welcome' }); toast('🎁 Welcome Bonus: ' + c + ' Coins (₹' + (c / 100) + ') मिले!'); }
-    }
+      const c = Math.floor(Number(j.bonus)) || 0;
+      if (c > 0) { srvApply(u, j); u.ledger.unshift({ id: uid('TXN'), type: 'Welcome Bonus', coins: c, at: new Date().toISOString(), ref: 'welcome' }); toast('🎁 Welcome Bonus: ' + c + ' Coins (₹' + (c / 100) + ') मिले!'); }
+    } else if (typeof j.coins === 'number') srvApply(u, j);
     u.welcomeDone = true; api.saveUser(u);
     if (j.granted && typeof route === 'function') route();
   } catch (e) { console.warn('owWelcome', e); } finally { wbBusy = false; }

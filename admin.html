@@ -611,7 +611,7 @@ async function change(uid, fn, log) {
     top.coins = Math.max(0, Number(u.coins) || 0); top.earned = Math.max(0, Number(u.earned) || 0);
     u.coins = top.coins; u.earned = top.earned; u.wdReq = top.wdReq; u.wdBack = top.wdBack;
     u._ts = Date.now();
-    t.set(ref, { data: JSON.stringify(u), ts: u._ts, name: String(u.name || ''), email: String(u.email || ''), coins: top.coins, earned: top.earned, dDay: top.dDay, dEarn: top.dEarn, wdReq: top.wdReq, wdBack: top.wdBack, wdLock: top.wdLock });
+    t.set(ref, { data: JSON.stringify(u), ts: u._ts, name: String(u.name || ''), email: String(u.email || ''), coins: top.coins, earned: top.earned, dDay: top.dDay, dEarn: top.dEarn, wdReq: top.wdReq, wdBack: top.wdBack, wdLock: top.wdLock, ...(old.sv ? { sv: String(old.sv) } : {}) });
     t.set(db.collection('adminLogs').doc(), Object.assign({ at: new Date().toISOString(), admin: me.email, uid }, log));
   });
 }

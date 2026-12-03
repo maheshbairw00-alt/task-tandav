@@ -64,7 +64,7 @@ function tkReward(u, t) {                       // एक टास्क का
   if (u.tasks.some(x => x.tid === t.tid && x.status === 'Reward Credited')) return false;
   const now = new Date().toISOString();
   t.status = 'Reward Credited'; t.end = now; t.progress = 100; t.tx = uid('TXN');
-  u.coins += t.coins; u.earned += t.coins;
+  u.coins += t.coins; u.earned += t.coins; srvEarn('explore', t.coins, t.tid);
   u.ledger.unshift({ id: t.tx, type: 'Explore Tasks Reward', coins: t.coins, at: now, ref: t.id });
   return true;
 }
@@ -370,7 +370,7 @@ function soDoStep(oid, k, approve) {
   if (def.proof && !approve) { if (s.st !== 'Pending Review') { s.st = 'Pending Review'; api.saveUser(u); viewOffers(); } return; }
   if (def.proof && s.st !== 'Pending Review') return;
   const now = new Date().toISOString(); s.st = def.proof ? 'Approved' : 'Completed'; s.tx = uid('TXN'); s.at = now;
-  u.coins += def.c; u.earned += def.c; u.ledger.unshift({ id: s.tx, type: 'Offer Reward', coins: def.c, at: now, ref: o.id });
+  u.coins += def.c; u.earned += def.c; srvEarn('offer', def.c, o.id + ':' + i); u.ledger.unshift({ id: s.tx, type: 'Offer Reward', coins: def.c, at: now, ref: o.id });
   if (o.steps.every(x => soStepDone(x.st))) { o.status = 'Completed'; o.end = now; toast('🎉 Offer पूरा हुआ!'); }
   soSync(u, o); api.saveUser(u); viewOffers();
 }
@@ -501,7 +501,7 @@ function msClaim(id) {
   if (!msOpened[id] || msLeft(id) > 0) return toast('पहले लिंक खोलें और कुछ सेकंड रुकें।');
   const now = new Date().toISOString(), tx = uid('TXN');
   u.missions[id] = { at: now, tx };
-  u.coins += m.coins; u.earned += m.coins;
+  u.coins += m.coins; u.earned += m.coins; srvEarn('mission', m.coins, id);
   u.ledger.unshift({ id: tx, type: 'Mission Reward', coins: m.coins, at: now, ref: id });
   api.saveUser(u); toast('+' + m.coins + ' Coins मिले'); viewMission();
 }

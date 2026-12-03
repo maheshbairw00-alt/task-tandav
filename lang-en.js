@@ -247,5 +247,21 @@ TT_LANG.en={d:{
 "अकाउंट ब्लॉक की अपील": "Account block appeal",
 "💎 Diamonds क्या हैं?": "💎 What are Diamonds?",
 "अभी कोई Notification नहीं है।": "No notifications yet.",
+"खाता मिटाएँ": "Delete account",
+"आपका खाता, Coins, इतिहास और सेव किया डेटा हमेशा के लिए मिट जाएगा। यह वापस नहीं होगा।": "Your account, Coins, history and saved data will be deleted forever. This cannot be undone.",
+"आपकी Pending निकासी है। पहले उसे रद्द करें या पूरी होने दें।": "You have a Pending withdrawal. Cancel it first or let it finish.",
+"मैं समझता हूँ कि सब कुछ हमेशा के लिए मिट जाएगा।": "I understand that everything will be deleted forever.",
+"खाता हमेशा के लिए मिटाएँ": "Delete account forever",
+"आपकी Pending निकासी है। पहले उसे रद्द करें।": "You have a Pending withdrawal. Cancel it first.",
+"पहले बॉक्स पर टिक करें।": "First tick the box.",
+"मिटा रहे हैं…": "Deleting…",
+"अभी मिटाया नहीं जा सका। नेट जाँचकर फिर कोशिश करें।": "Could not delete now. Check internet and try again.",
+"खाता मिट गया। आपका डेटा हटा दिया गया है।": "Account deleted. Your data has been removed.",
+"सर्वर से जाँच हो रही है…": "Checking with the server…",
+"सर्वर के हिसाब से Coins कम हैं।": "The server shows you do not have enough Coins.",
+"नेट या सर्वर की दिक्कत है। थोड़ी देर बाद फिर कोशिश करें।": "Internet or server problem. Try again after some time.",
+"सर्वर ने यह रकम नहीं मानी।": "The server did not accept this amount.",
+"यह Request अब रद्द नहीं हो सकती (Admin देख चुका है)।": "This request can no longer be cancelled (Admin has already seen it).",
+"सर्वर ने कुछ कमाई नहीं मानी (सीमा पूरी या दोबारा)। असली हिसाब दिखा दिया है।": "The server did not accept some earnings (limit reached or repeated). The real balance is shown.",
 "Feedback भेजें": "Send Feedback"
-},p:[["कुल रिवॉर्ड: {0}", "Total rewards: {0}"], ["रिडीम किए: ₹{0}", "Redeemed: ₹{0}"], ["आज का रिवॉर्ड: {0}", "Today's reward: {0}"], ["आज के रिवॉर्ड: {0}", "Today's rewards: {0}"], ["आज: {0}/{1}", "Today: {0}/{1}"], ["और {0} Coins चाहिए", "{0} more Coins needed"], ["{0}/{1} बची", "{0}/{1} left"], ["जमा करें ({0}/3 आज)", "Submit ({0}/3 today)"], ["{0} · {1} सवाल · पास: {2}", "{0} · {1} questions · Pass: {2}"], ["लेख + {0} सवाल · कम से कम {1} सेकंड पढ़ें", "Article + {0} questions · read at least {1} seconds"], ["आज College Booster से: {0}। नए अध्याय आगे जुड़ते रहेंगे।", "Today from College Booster: {0}. New chapters will keep being added."], ["सेव: UPI: सेव नहीं · Bank: सेव नहीं", "Saved: UPI: not saved · Bank: not saved"], ["सेव: {0}", "Saved: {0}"], ["विज्ञापन {0}/3", "Ad {0}/3"], ["{0} बोनस", "{0} bonus"], ["Day {0}: +{1} Coins + {2} बोनस", "Day {0}: +{1} Coins + {2} bonus"], ["आपके पास {0} Coins हैं", "You have {0} Coins"], ["{0} मिनट बाद कोशिश करें।", "Try again after {0} minutes."], ["{0} रिडीम करें", "Redeem {0}"], ["कटेंगे: {0}", "Will be deducted: {0}"], ["बचेंगे: {0}", "Remaining: {0}"], ["अनुरोध भेज दिया: {0}", "Request sent: {0}"]],g:[]};
+},p:[["कुल रिवॉर्ड: {0}", "Total rewards: {0}"], ["रिडीम किए: ₹{0}", "Redeemed: ₹{0}"], ["आज का रिवॉर्ड: {0}", "Today's reward: {0}"], ["आज के रिवॉर्ड: {0}", "Today's rewards: {0}"], ["आज: {0}/{1}", "Today: {0}/{1}"], ["और {0} Coins चाहिए", "{0} more Coins needed"], ["{0}/{1} बची", "{0}/{1} left"], ["जमा करें ({0}/3 आज)", "Submit ({0}/3 today)"], ["{0} · {1} सवाल · पास: {2}", "{0} · {1} questions · Pass: {2}"], ["लेख + {0} सवाल · कम से कम {1} सेकंड पढ़ें", "Article + {0} questions · read at least {1} seconds"], ["आज College Booster से: {0}। नए अध्याय आगे जुड़ते रहेंगे।", "Today from College Booster: {0}. New chapters will keep being added."], ["सेव: UPI: सेव नहीं · Bank: सेव नहीं", "Saved: UPI: not saved · Bank: not saved"], ["सेव: {0}", "Saved: {0}"], ["विज्ञापन {0}/3", "Ad {0}/3"], ["{0} बोनस", "{0} bonus"], ["Day {0}: +{1} Coins + {2} बोनस", "Day {0}: +{1} Coins + {2} bonus"], ["आपके पास {0} Coins हैं", "You have {0} Coins"], ["{0} मिनट बाद कोशिश करें।", "Try again after {0} minutes."], ["{0} रिडीम करें", "Redeem {0}"], ["कटेंगे: {0}", "Will be deducted: {0}"], ["बचेंगे: {0}", "Remaining: {0}"], ["अनुरोध भेज दिया: {0}", "Request sent: {0}"], ["🎉 {0} Coins जुड़ गए", "🎉 {0} Coins added"]],g:[]};

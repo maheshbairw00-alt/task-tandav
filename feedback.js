@@ -21,7 +21,7 @@ async function fbSync() {      // मंज़ूर हुए Feedback के C
     const key = firebase.auth().currentUser.uid + '_' + fbMonth();
     if (!u.fbPaid) u.fbPaid = [];
     if (u.fbPaid.includes(key)) return;
-    u.fbPaid.push(key); u.coins += FB_REWARD; u.earned += FB_REWARD;
+    u.fbPaid.push(key); u.coins += FB_REWARD; u.earned += FB_REWARD; srvEarn('feedback', FB_REWARD, key);
     u.ledger.unshift({ id: 'TXF' + Date.now().toString(36).toUpperCase(), type: 'Feedback Reward', coins: FB_REWARD, at: new Date().toISOString() });
     api.saveUser(u); toast('Feedback मंज़ूर हुआ: +' + FB_REWARD + ' Coins');
     const h = location.hash.replace('#', ''); if (h === '' || h === 'home' || h === 'feedback' || h === 'wallet') route();

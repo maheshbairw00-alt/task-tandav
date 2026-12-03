@@ -14,9 +14,9 @@ function clWarn(e) {
   toast(denied ? '☁️ क्लाउड ने यह बदलाव नहीं माना (फ़ोन की तारीख़/समय या सीमा जाँचें)। डेटा फ़ोन में सुरक्षित है।' : '☁️ क्लाउड से नहीं जुड़ पाया। डेटा फ़ोन में सुरक्षित है।');
 }
 
-/* क्लाउड में जाने वाला रूप: पूरा यूज़र एक टेक्स्ट में, ऊपर से नाम/ईमेल/Coins देखने के लिए अलग */
-function clDayNum() { const d = new Date(); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); }
-/* `old` = क्लाउड में पहले से रखा दस्तावेज़ (दैनिक सीमा की गिनती और निकासी का हिसाब उसी से बनता है) */
+/* क्लाउड में जाने वाला रूप: पूरा यूज़र एक टेक्स्ट में, ऊपर से नाम/ईमेल/Coins देखने के लिए अलग।
+   Coins, कमाई और निकासी के आँकड़े यहाँ से कभी नहीं बदलते: इन्हें सिर्फ़ सर्वर और Admin बदलते हैं (Rules भी यही मानते हैं),
+   इसलिए हम इन्हें क्लाउड वाले पुराने दस्तावेज़ से ज्यों का त्यों वापस भेजते हैं। */
 function clPayload(u, old) {
   const o = old || {};
   const c = JSON.parse(JSON.stringify(u));
@@ -25,15 +25,21 @@ function clPayload(u, old) {
     ['ledger', 'diaLog'].forEach((k) => { if (Array.isArray(c[k])) c[k] = c[k].slice(0, 300); });
     s = JSON.stringify(c);
   }
-  const day = clDayNum(), earned = Number(u.earned) || 0, oEarned = Number(o.earned) || 0;
-  const oToday = (Number(o.dDay) || 0) === day ? (Number(o.dEarn) || 0) : 0;
-  const dEarn = old ? oToday + Math.max(0, earned - oEarned) : earned;
-  return { data: s, ts: u._ts || Date.now(), name: String(u.name || ''), email: String(u.email || ''), coins: Number(u.coins) || 0, earned: earned,
-    dDay: day, dEarn: dEarn, wdReq: Number(u.wdReq) || 0, wdBack: Number(u.wdBack) || 0, wdLock: old ? (Number(o.wdLock) || 0) : 0 };
+  const p = { data: s, ts: u._ts || Date.now(), name: String(u.name || ''), email: String(u.email || ''),
+    coins: Number(o.coins) || 0, earned: Number(o.earned) || 0, wdReq: Number(o.wdReq) || 0, wdBack: Number(o.wdBack) || 0, wdLock: Number(o.wdLock) || 0 };
+  if (o.dDay !== undefined) p.dDay = o.dDay;
+  if (o.dEarn !== undefined) p.dEarn = o.dEarn;
+  if (typeof o.sv === 'string' && o.sv) p.sv = o.sv;
+  return p;
 }
 
+/* सर्वर का असली Coins-हिसाब यूज़र पर लगाना (कतार में बची कमाई ऊपर से जुड़ती है) */
+function clMoney(u, d) {
+  const p = typeof srvPending === 'function' ? srvPending() : 0;
+  u.coins = (Number(d.coins) || 0) + p; u.earned = (Number(d.earned) || 0) + p; u.wdReq = Number(d.wdReq) || 0; u.wdBack = Number(d.wdBack) || 0;
+}
 async function clPush(u) {
-  if (!CL_OK || !CL_READY || !u || !u.uid || u.mobile !== clKey(u.uid)) return;
+  if (window.CL_NOPUSH || !CL_OK || !CL_READY || !u || !u.uid || u.mobile !== clKey(u.uid)) return;
   try {
     const ref = clDb().collection('users').doc(u.uid);
     let old = null;
@@ -44,7 +50,7 @@ async function clPush(u) {
 }
 
 function clSchedule() {
-  if (!CL_OK) return;
+  if (!CL_OK || window.CL_NOPUSH) return;
   CL_DIRTY = true; clearTimeout(CL_TIMER);
   CL_TIMER = setTimeout(() => { CL_BUSY = clPush(api.currentUser()); }, 1200);
 }
@@ -76,9 +82,9 @@ async function clSync(fu) {
     if (snap.exists) {
       const d = snap.data(), cts = d.ts || 0;
       if ((cts >= lts || (local && local._new)) && d.data) {
-        const cu = JSON.parse(d.data); cu.mobile = key; cu.uid = fu.uid; cu._ts = cts;
+        const cu = JSON.parse(d.data); cu.mobile = key; cu.uid = fu.uid; cu._ts = cts; clMoney(cu, d);
         all[key] = cu; LS.set('users', all); changed = true; CL_READY = true;
-      } else { CL_READY = true; if (local) delete local._new; await clPush(local); }
+      } else { CL_READY = true; if (local) { delete local._new; clMoney(local, d); } await clPush(local); }
     } else { CL_READY = true; if (local) { delete local._new; await clPush(local); } }
     const s = api.session();
     if (changed && s && s.mobile === key) route();
@@ -86,7 +92,7 @@ async function clSync(fu) {
 }
 
 if (CL_OK && firebase.apps.length) {
-  try { firebase.auth().onAuthStateChanged((fu) => { if (fu) clSync(fu); else CL_READY = false; }); } catch (e) { console.warn(e); }
+  try { firebase.auth().onAuthStateChanged((fu) => { if (fu) { window.CL_NOPUSH = false; clSync(fu); } else CL_READY = false; }); } catch (e) { console.warn(e); }
 }
 
 /* ऐप में वापस आने पर: Admin ने कुछ बदला हो (जैसे भुगतान हो गया) तो नया डेटा ले आना */
