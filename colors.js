@@ -5,7 +5,7 @@
   try { if (localStorage.getItem('tt_nocolor') === '1') return; } catch (e) {}
   const PAL = [['#7c4dff', '#5b3df0'], ['#2aa8f0', '#1b7fd3'], ['#22a06b', '#16805a'], ['#ff8a3d', '#f06a12'], ['#ec4899', '#c92a7a'], ['#14b8a6', '#0d8f82'], ['#6366f1', '#4338ca']];
   const SKIP = '.nav,.sheet,.toast,.seg,.cell,.capwrap,.gopt,.gbtn,.gtarget,.field,.ad,.fchips,.chips,header,[role=dialog],.rkpop,.rkart,.svq,.svopt,.svtop,.rktop,.top,input,select,textarea,svg';
-  let idx = 0;
+  function key(el) { const p = el.parentElement; let i = 0; if (p) i = Array.prototype.indexOf.call(p.children, el); let h = 0; const k = (el.tagName + '|' + (el.className || '') + '|' + (p ? (p.className || '') : '') + '|' + i); for (let n = 0; n < k.length; n++) h = (h * 31 + k.charCodeAt(n)) >>> 0; return h; }
   function rgba(s) { const m = /rgba?\(([^)]+)\)/.exec(s || ''); if (!m) return null; const p = m[1].split(',').map(parseFloat); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; }
   function isWhite(cs) { const c = rgba(cs.backgroundColor); return !!c && c.a >= 0.6 && c.r >= 235 && c.g >= 235 && c.b >= 235; }
   function hasBg(cs) { const c = rgba(cs.backgroundColor); return !!c && c.a > 0.05; }
@@ -45,7 +45,7 @@
       if (!isWhite(cs)) continue;
       if (parseFloat(cs.borderTopLeftRadius) < 10) { el.setAttribute('data-ttx', '1'); continue; }
       if ((el.innerText || '').length > 500) { el.setAttribute('data-ttx', '1'); continue; }
-      paint(el, PAL[idx++ % PAL.length]);
+      paint(el, PAL[key(el) % PAL.length]);
     }
   }
   let t = null;
