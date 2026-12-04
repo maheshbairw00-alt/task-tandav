@@ -33,16 +33,22 @@
     const root = document.getElementById('root'); if (!root) return false;
     if (document.getElementById('lkTg')) return true;
     const row = findRow(root); if (!row) return false;
-    const tn = textNodes(row);               // [शीर्षक, उप-शीर्षक, ...]
-    const hindi = tn[1] ? HI.test(tn[1].nodeValue) : false;
+    const tn = textNodes(row);
+    const ti = tn.findIndex(n => /YouTube/i.test(n.nodeValue));      // शीर्षक वाला टेक्स्ट
+    if (ti < 0) return false;
+    const sub = tn[ti + 1] && tn[ti + 1].nodeValue.trim().length > 2 ? tn[ti + 1] : null;
+    const hindi = sub ? HI.test(sub.nodeValue) : HI.test(tn[ti].nodeValue);
     let anchor = row;
     LINKS.forEach(L => {
       const c = row.cloneNode(true); c.id = L.id; c.style.cursor = 'pointer'; c.style.marginTop = '12px';
       const t = textNodes(c);
-      if (t[0]) t[0].nodeValue = L.name;
-      if (t[1]) t[1].nodeValue = hindi ? L.hi : L.en;
-      const svg = c.querySelector('svg');
-      if (svg) { const box = svg.parentElement; const s = document.createElement('span'); s.textContent = L.ico; s.style.cssText = 'font-size:28px;line-height:1'; box.replaceChild(s, svg); }
+      const ct = t[ti], cs = sub ? t[ti + 1] : null;
+      if (ct) ct.nodeValue = L.name;
+      if (cs) cs.nodeValue = hindi ? L.hi : L.en;
+      // आइकन वाला डिब्बा: शीर्षक से पहले का टेक्स्ट या svg
+      let box = null;
+      if (ti > 0) box = t[0].parentElement; else { const sv = c.querySelector('svg'); if (sv) box = sv.parentElement; }
+      if (box && box !== c) { box.textContent = ''; const s = document.createElement('span'); s.textContent = L.ico; s.style.cssText = 'font-size:28px;line-height:1'; box.appendChild(s); }
       c.onclick = (e) => { e.preventDefault(); try { window.open(L.url, '_blank'); } catch (x) { location.href = L.url; } };
       c.querySelectorAll('[onclick]').forEach(n => { n.onclick = null; });
       anchor.insertAdjacentElement('afterend', c); anchor = c;
