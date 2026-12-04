@@ -1,7 +1,7 @@
 /* Task Tandav: क्रैश/गलती की रिपोर्ट (डेवलपर को ईमेल)।
    फ़ोन का मॉडल, Android वर्ज़न, कौन-सा पेज और क्या गलती आई, यह सर्वर को भेजता है। कोई पर्सनल जानकारी नहीं भेजता। */
 (function () {
-  var API = 'https://tt-coins.maheshbairw00.workers.dev/crash', BUILD = 'u40', sent = 0, seen = {};
+  var API = 'https://tt-coins.maheshbairw00.workers.dev/crash', BUILD = 'u41', sent = 0, seen = {};
   function dev() {
     var ua = navigator.userAgent || '', m = ua.match(/Android\s([\d.]+);\s*([^)]*?)(?:\sBuild|\))/);
     return { android: m ? m[1] : '', model: m ? m[2].trim() : ua.slice(0, 80) };
