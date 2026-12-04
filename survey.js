@@ -74,7 +74,7 @@
 
   async function loadDone() {
     const map = {}; const u = USER();
-    if (u && u.sv) Object.keys(u.sv).forEach((k) => { map[k] = true; });
+    if (u && u.svDone && typeof u.svDone === 'object') Object.keys(u.svDone).forEach((k) => { map[k] = true; });
     try {
       const d = db(), id = fuid();
       if (d && id) { const q = await d.collection('surveyAnswers').where('uid', '==', id).get(); q.forEach((x) => { const s = x.data() && x.data().sid; if (s) map[s] = true; }); }
@@ -143,7 +143,7 @@
       if (!d || !id) throw new Error('offline');
       const ans = s.q.map((q, i) => (q.k === TEXT ? String(cur.a[i] || '').trim().slice(0, TEXT_MAX) : cur.a[i]));
       await d.collection('surveyAnswers').doc(id + '_' + s.id).set({ uid: id, sid: s.id, a: JSON.stringify(ans), at: new Date().toISOString() });
-      const u = USER(); if (u) { u.sv = u.sv || {}; u.sv[s.id] = Date.now(); try { api.saveUser(u); } catch (e) {} }
+      const u = USER(); if (u) { u.svDone = (u.svDone && typeof u.svDone === 'object') ? u.svDone : {}; u.svDone[s.id] = Date.now(); try { api.saveUser(u); } catch (e) {} }
       doneMap[s.id] = true;
       page().innerHTML = '<div class="svdone"><div class="b">🙏</div><h2>धन्यवाद!</h2><p>आपकी राय हमें मिल गई।<br>इसी से अगला अपडेट तय होगा।</p><button class="btn primary" id="svList" style="margin-top:20px">सर्वे सूची पर जाएँ</button></div>';
       $$('svList').onclick = openList;
