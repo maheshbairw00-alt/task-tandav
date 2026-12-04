@@ -13,12 +13,19 @@
     { n: 'तांडवी', s: 'ऐप के असली खिलाड़ी', c1: '#D2A8FF', c2: '#7B4DFF', ring: '#5a2fd6', t: 5, g: 'bolt', glow: '#A06BFF' },
     { n: 'तांडव सम्राट', s: 'सबसे ऊँचा रैंक', c1: '#FFC36B', c2: '#E5484D', ring: '#b92a2e', t: 5, g: 'crown', glow: '#FF8A3D' }
   ];
-  /* हर पड़ाव की चार शर्तें: लेख, चेक-इन, सही कैप्चा, गेम के लेवल। पहले 11 पड़ाव में कुल चेक-इन दिन, बाक़ी में लगातार दिन। */
+  /* हर पड़ाव की शर्तें: लेख, चेक-इन, सही कैप्चा, गेम के लेवल। पहले 11 पड़ाव में कुल चेक-इन दिन, बाक़ी में लगातार दिन। */
   const READ = [40, 60, 80, 110, 140, 175, 210, 250, 300, 350, 400, 460, 530, 600, 680, 760, 850, 940, 1040, 1150, 1260, 1380, 1500, 1630, 1780, 1940, 2100, 2280, 2500];
   const CK = [3, 7, 15, 20, 28, 36, 45, 60, 80, 100, 120, 7, 12, 16, 21, 30, 40, 50, 60, 90, 105, 120, 135, 150, 200, 240, 280, 320, 365];
-  const CAP = [5, 15, 30, 40, 60, 90, 150, 200, 300, 400, 500, 700, 900, 1200, 1500, 2000, 2300, 2600, 3000, 3300, 3600, 3900, 4200, 4500, 4800, 5200, 5600, 6000, 6500];
-  const GAME = [1, 3, 6, 10, 15, 20, 30, 40, 55, 70, 90, 110, 135, 160, 190, 220, 260, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 900];
-  const TIERS = []; RANKS.forEach((r, ri) => { for (let k = 1; k <= r.t; k++) { const i = TIERS.length; TIERS.push({ r: ri, k, name: r.n + ' ' + k, read: READ[i], ck: CK[i], streak: i >= 11, cap: CAP[i], game: GAME[i] }); } });
+  /* कैप्चा = चेक-इन के दिन × 10 (रोज़ के अधिकतम 10 कैप्चा)। */
+  /* गेम: ऊपर के तीन गेम (Arrow, Candy, Number) में हर एक में कम से कम g3 लेवल (3 दिन पर 5, यानी दिन × 5/3, अधिकतम 200)।
+     11वें पड़ाव (महावीर 1) के बाद तीनों गेम 200-200 हो चुके होते हैं, तब Bandar और Ludo में हर एक में g2 लेवल माँगे जाते हैं। */
+  const G3 = ['arrow', 'candy', 'guess'], G2 = ['jump', 'ludo'];
+  const GN = { arrow: 'Arrow', candy: 'Candy', guess: 'Number', jump: 'Bandar', ludo: 'Ludo' };
+  const TIERS = []; RANKS.forEach((r, ri) => { for (let k = 1; k <= r.t; k++) { const i = TIERS.length;
+    const g3 = i < 11 ? Math.min(200, Math.ceil(CK[i] * 5 / 3)) : 200;
+    const g2 = i < 11 ? 0 : Math.min(200, Math.round((10 + (i - 11) * (190 / 17)) / 5) * 5);
+    const cap = i < 11 ? CK[i] * 10 : Math.max(TIERS[i - 1].cap + 100, CK[i] * 10);
+    TIERS.push({ r: ri, k, name: r.n + ' ' + k, read: READ[i], ck: CK[i], streak: i >= 11, cap, g3, g2 }); } });
   const N = TIERS.length;   // 29
 
   const $$ = (i) => document.getElementById(i);
@@ -36,12 +43,13 @@
     u.rk = { v: 1, ck, best: u.streak | 0, cap, read: {}, lastCk: u.lastCheckin ? 'ck' + u.lastCheckin : '' };
     return u.rk;
   }
+  function perGame(u) { const o = { arrow: 0, candy: 0, guess: 0, jump: 0, ludo: 0 }; Object.keys(u.mastiLv || {}).forEach(k => { const g = String(k).split(':')[0]; if (g in o) o[g]++; }); return o; }
   function counts(u) {
     const rk = ensure(u);
     const old = (u.tasks || []).filter(t => /^rd_/.test(t.tid || '') && t.status === 'Reward Credited').length;
-    return { read: Object.keys(rk.read || {}).length + old, ck: rk.ck | 0, best: Math.max(rk.best | 0, u.streak | 0), cap: rk.cap | 0, game: Object.keys(u.mastiLv || {}).length };
+    return { read: Object.keys(rk.read || {}).length + old, ck: rk.ck | 0, best: Math.max(rk.best | 0, u.streak | 0), cap: rk.cap | 0, game: Object.keys(u.mastiLv || {}).length, pg: perGame(u) };
   }
-  function tierDone(t, c) { return c.read >= t.read && (t.streak ? c.best >= t.ck : c.ck >= t.ck) && c.cap >= t.cap && c.game >= t.game; }
+  function tierDone(t, c) { return c.read >= t.read && (t.streak ? c.best >= t.ck : c.ck >= t.ck) && c.cap >= t.cap && G3.every(g => c.pg[g] >= t.g3) && (!t.g2 || G2.every(g => c.pg[g] >= t.g2)); }
   function state(u) {
     const c = counts(u); let p = 0; while (p < N && tierDone(TIERS[p], c)) p++;
     let prog = 1, tasks = [];
@@ -51,8 +59,9 @@
         { l: 'लेख पढ़ें', cur: c.read, req: t.read },
         { l: t.streak ? 'लगातार चेक-इन (दिन)' : 'कुल चेक-इन (दिन)', cur: t.streak ? c.best : c.ck, req: t.ck },
         { l: 'सही कैप्चा', cur: c.cap, req: t.cap },
-        { l: 'गेम के लेवल पूरे', cur: c.game, req: t.game }
+        { l: 'Arrow, Candy, Number: हर गेम में ' + t.g3 + ' लेवल', cur: G3.reduce((a, g) => a + Math.min(c.pg[g], t.g3), 0), req: 3 * t.g3 }
       ];
+      if (t.g2) tasks.push({ l: 'Bandar, Ludo: हर गेम में ' + t.g2 + ' लेवल', cur: G2.reduce((a, g) => a + Math.min(c.pg[g], t.g2), 0), req: 2 * t.g2 });
       prog = tasks.reduce((a, x) => a + Math.min(1, x.cur / x.req), 0) / tasks.length;
     }
     return { p, c, tasks, prog };   // p = पूरे हुए पड़ाव; p=0 यानी अभी "नया सदस्य"
@@ -150,13 +159,13 @@
       return `<div class="rklad"><div class="h">${majorMedal(ri, 46)}<div><b>${E(r.n)}</b><small>${E(r.s)} · ${r.t} पड़ाव</small></div></div><div class="rkch">${chips}</div></div>`; }).join('');
     w.innerHTML = `<div class="rktop"><button class="ic" id="rkBack">←</button><b>मेरा रैंक</b></div>
     <div class="rkhero" id="rkHero">${medal(st.p, 110)}<h2>${E(rankName(st.p))}</h2><small>${st.p < N ? 'अगला पड़ाव: ' + E(TIERS[st.p].name) : 'आप सबसे ऊँचे रैंक पर हैं 🎉'}</small>
-      ${st.p < N ? `<div style="margin-top:12px;text-align:left"><b style="font-size:15px">${E(TIERS[st.p].name)} के लिए ये चार काम पूरे करें</b>${tasks}</div>` : ''}
+      ${st.p < N ? `<div style="margin-top:12px;text-align:left"><b style="font-size:15px">${E(TIERS[st.p].name)} के लिए ये ${st.tasks.length} काम पूरे करें</b>${tasks}</div>` : ''}
       <button class="btn primary" id="rkRead" style="margin-top:16px">📖 लेख पढ़ें</button>
       <div class="hint" style="margin-top:10px">रैंक से Coins नहीं मिलते। रैंक बढ़ने पर आपके कार्ड की चमक और बैज बदलते हैं।</div></div>
     ${lad}`;
     document.body.appendChild(w); glow($$('rkHero'), st.p);
     $$('rkBack').onclick = () => w.remove(); $$('rkRead').onclick = openArticles;
-    w.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const t = TIERS[b.dataset.t | 0]; toast(t.name + ': ' + num(t.read) + ' लेख · ' + num(t.ck) + (t.streak ? ' दिन लगातार चेक-इन · ' : ' दिन कुल चेक-इन · ') + num(t.cap) + ' कैप्चा · ' + num(t.game) + ' गेम लेवल'); });
+    w.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const t = TIERS[b.dataset.t | 0]; toast(t.name + ': ' + num(t.read) + ' लेख · ' + num(t.ck) + (t.streak ? ' दिन लगातार चेक-इन · ' : ' दिन कुल चेक-इन · ') + num(t.cap) + ' कैप्चा · तीन गेम में ' + t.g3 + '-' + t.g3 + ' लेवल' + (t.g2 ? ' · Bandar, Ludo में ' + t.g2 + '-' + t.g2 : '')); });
   }
 
   /* ---------- पेज बदलने पर एक विज्ञापन ----------
