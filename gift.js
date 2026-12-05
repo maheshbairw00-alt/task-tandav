@@ -160,7 +160,7 @@
   function open(id) {
     const u = USER(); if (!u) return TOAST('पहले लॉगिन करें।');
     addCss(); const g = state(u, id), M = MIS[id];
-    cur = { id, view: (!M.game || curM(g)) ? 'gift' : 'game', back: [], tab: 'all', sel: null };
+    cur = { id, view: curM(g) ? 'gift' : M.game ? 'game' : 'unlock', back: [], tab: 'all', sel: null };
     render();
   }
   function go(view, extra) { cur.back.push({ view: cur.view, tab: cur.tab, sel: cur.sel }); cur.view = view; if (extra) Object.assign(cur, extra); render(); }
@@ -176,17 +176,21 @@
     if (!cur) return; const u = USER(); if (!u) return close();
     const p = page(); clearInterval(tick); tick = null;
     const g = state(u, cur.id);
-    if (cur.view === 'game' && curM(g)) cur.view = 'gift';
+    if ((cur.view === 'game' || cur.view === 'unlock') && curM(g)) cur.view = 'gift';
+    if (cur.view === 'gift' && !MIS[cur.id].game && !curM(g)) cur.view = 'unlock';
     let h;
     if (cur.view === 'game') h = gameHTML(u, g);
+    else if (cur.view === 'unlock') h = soHTML(u, g);
     else if (cur.view === 'hist') h = histHTML(u, g);
     else if (cur.view === 'det') h = detHTML(u, g);
     else h = giftHTML(u, g);
-    p.innerHTML = h; p.scrollTop = 0;
+    p.style.background = ''; p.innerHTML = h; p.scrollTop = 0;
+    if (cur.view === 'unlock') { p.style.background = 'linear-gradient(#f06a12,#8a2a0a)'; p.style.color = '#fff'; } else p.style.color = '';
     $('gfX').onclick = back;
     if ($('gfHist')) $('gfHist').onclick = () => go('hist');
     if ($('gfHist2')) $('gfHist2').onclick = () => go('hist');
     if (cur.view === 'game') bindGame(u, g);
+    else if (cur.view === 'unlock') bindSo(u, g);
     else if (cur.view === 'hist') bindHist(u, g);
     else bindGift(u, g);
   }
@@ -238,6 +242,32 @@
     let ok = false;
     try { ok = await A.showInterstitial(); if (!ok) { await sleep(2500); ok = await A.showInterstitial(); } } catch (e) { ok = false; }
     d.remove(); return !!ok;
+  }
+
+
+  /* ----- Super Offer: पहले अनलॉक (💎 गिफ्ट 1 + गिफ्ट 2 के मिलाकर) ----- */
+  const soBal = (u) => G(u, 'g1').dia + G(u, 'g2').dia;
+  function soHTML(u, g) {
+    const bal = soBal(u), ok = bal >= NEED, done = lastDone(g), last = g.ms[g.ms.length - 1], failed = last && last.st === 'fail';
+    let btn;
+    if (done) btn = '<button class="gfbtn" disabled style="width:100%;margin-top:12px;background:#16805a;color:#fff;padding:14px;font-size:16px">✓ पूरा हो चुका</button>';
+    else if (ok) btn = '<button class="gfbtn" id="gfUnlock" style="width:100%;margin-top:12px;background:linear-gradient(135deg,#22a06b,#16805a);color:#fff;padding:14px;font-size:17px;box-shadow:0 0 0 4px rgba(255,255,255,.35)">✅ Complete</button><div class="gfnote" style="color:#fff">दबाने पर 💎 ' + NEED + ' कटेंगे और काम का पेज खुलेगा</div>';
+    else btn = '<button class="gfbtn" disabled style="width:100%;margin-top:12px;background:linear-gradient(135deg,#1a2a6c,#5c1a1a);color:#fff;padding:14px;font-size:16px">🔒 Unlock Offer</button><div class="gfnote" style="color:#fff">💎 ' + (NEED - bal) + ' और चाहिए · गिफ्ट 1 / गिफ्ट 2 का गेम खेलो</div>';
+    const p = $('gfPage'); if (p) p.style.background = 'linear-gradient(#f06a12,#8a2a0a)';
+    return '<div class="gftop" style="color:#fff"><button class="gfback" id="gfX">←</button><b>Super Offers</b><div class="gfdia" style="background:rgba(255,255,255,.22);color:#fff;box-shadow:none">' + diaSvg + bal + '</div></div>'
+      + (failed ? '<div class="gfban bad">पिछला मिशन फेल ✗<div style="font-weight:500;font-size:13px;margin-top:4px">' + E(whyFail(last)) + '</div></div>' : '')
+      + '<div style="background:#7a1a08;border-radius:22px;padding:14px;text-align:center"><b style="font-size:16px">Your Statistics</b><div style="background:#f0502a;border-radius:16px;margin-top:10px;padding:12px;display:flex;justify-content:space-around;align-items:center"><div><b style="font-size:24px">🏅 ' + doneN(g) + '</b><div style="font-size:12px;margin:2px 0 8px">पूरे हुए</div><button class="gfbtn" id="gfHist2" style="background:rgba(255,255,255,.22);color:#fff;padding:7px 14px;font-size:12px">📜 View History</button></div></div></div>'
+      + '<div style="margin:16px 2px 8px;font-weight:800">✦ Super Offers <span style="background:#7a1a08;padding:2px 8px;font-size:12px">NEW OFFER</span></div>'
+      + '<div style="background:rgba(255,255,255,.2);border-radius:20px;padding:14px"><div class="gfrow"><div><b style="font-size:16px">WATCH AD</b><div style="font-size:15px;margin-top:4px">🪙 ' + TOTAL + '</div></div><div style="background:#10204f;border-radius:20px;padding:4px 12px 4px 4px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px"><span style="background:#fff;color:#111;border-radius:16px;padding:6px 10px">💎 ' + NEED + '</span>Fees</div></div>' + btn + '</div>';
+  }
+  function bindSo(u, g) {
+    const b = $('gfUnlock'); if (!b) return;
+    b.onclick = () => {
+      const g1 = G(u, 'g1'), g2 = G(u, 'g2'), so = G(u, 'so');
+      if (curM(so) || lastDone(so) || g1.dia + g2.dia < NEED) return;
+      let need = NEED; const a = Math.min(g1.dia, need); g1.dia -= a; need -= a; g2.dia -= need;
+      startM(so); SAVE(u); cur.view = 'gift'; render();
+    };
   }
 
   /* ----- गिफ्ट मिशन पेज (6 काम) ----- */
