@@ -1,29 +1,30 @@
 /* Task Tandav: गिफ्ट 1, गिफ्ट 2 और Super Offer (gift.js)
-   - होम पर CAPTCHA के नीचे दो पट्टियाँ: गिफ्ट 1, गिफ्ट 2 (नंबर पहचानने का गेम, हर सही जवाब के बाद Ad, +1 डायमंड, 40 पर गिफ्ट)
-   - गिफ्ट खोलने पर 6 कामों का "गिफ्ट मिशन"। यही पेज Super Offer कार्ड दबाने पर भी खुलता है (वहाँ गेम नहीं, सीधे शुरू)।
-   - हर काम पूरा होते ही उसके Coins की जगह "Claim" बटन आता है। Claim पर Coins सर्वर के `offer` रास्ते से जुड़ते हैं (ref अलग-अलग, एक काम एक बार)।
-   - History: चल रहे / पूरे / फेल मिशन, और हर मिशन का पूरा हाल।
-   - स्क्रीनशॉट और पूरे हुए मिशन की सूचना Firestore की `giftClaims` में जाती है (Admin के देखने के लिए)।
-   - ये डायमंड पुराने Play Game वाले डायमंड (u.dia) से अलग हैं और u.gf में रहते हैं।
+   - होम पर CAPTCHA के नीचे दो पट्टियाँ: गिफ्ट 1, गिफ्ट 2 (नंबर पहचानने का गेम, हर सही जवाब के बाद Ad, +1 💎, 40 पर गिफ्ट)
+   - Super Offer: पुराने Play Game वाले 💎 (u.dia) से, फ़ीस SO_FEE। "Complete" दबाने पर 💎 कटते हैं।
+   - हर मिशन के 6 काम। मिशन का पेज Complete / गिफ्ट खोलते ही एक बार खुलता है; उसके बाद सिर्फ़ History में।
+   - हर तीनों (गिफ्ट 1, गिफ्ट 2, Super Offer) रोज़ DAY_MAX बार खुल सकते हैं। एक साथ कई मिशन चल सकते हैं।
+   - काम 1+2: स्क्रीनशॉट भेजते ही दोनों पूरे, दोनों के Claim आते हैं।
+   - काम 3 से 6: खुलने पर Claim आता है; दबाते ही 30 मिनट का टाइमर; इसमें ऐप 5 मिनट चलाकर लौटो, तब काम पूरा और Coins जुड़ते हैं। नहीं तो मिशन फेल।
+   - काम 4, 5, 6 काम 3 पूरा होने से 7, 15, 35 घंटे (कुल गिनती) बाद खुलते हैं।
+   - स्क्रीनशॉट और पूरे हुए मिशन की सूचना Firestore की `giftClaims` में जाती है।
    index.html में app2.js के बाद लोड होनी चाहिए। बंद करना हो तो index.html से इसकी लाइन हटा दें। */
 (function () {
   'use strict';
   /* ===== यहाँ बदलाव करें ===== */
-  const NEED = 40;                    // पट्टी भरने के लिए डायमंड
+  const NEED = 40;                    // गिफ्ट 1 / गिफ्ट 2 की पट्टी के 💎
+  const SO_FEE = 28;                  // Super Offer की फ़ीस (पुराने Play Game वाले 💎)
+  const DAY_MAX = 5;                  // तीनों में से हर एक रोज़ अधिकतम इतनी बार
   const H = 3600000, MIN = 60000;
-  const WIN3 = 30 * MIN;              // स्क्रीनशॉट के बाद पहला 5 मिनट वाला काम इतने में करना है, नहीं तो मिशन फेल
-  const WINH = 2 * H;                 // 7/15/35 घंटे वाले काम खुलने के बाद इतना समय मिलेगा
+  const WIN = 30 * MIN;               // Claim दबाने के बाद ऐप 5 मिनट चलाने के लिए इतना समय
   const USE_MS = 5 * MIN;             // ऐप चलाने का समय
-  const LINK = '';                    // ऑफ़र के ऐप का लिंक (अभी खाली: जब मिले तब यहाँ डालें)
-  const LINK_WAIT = 15000;            // लिंक खोलने के बाद "हो गया" बटन इतने मिलीसेकंड बाद चालू
-  const KEEP = 40;                    // History में अधिकतम इतने मिशन
+  const KEEP = 60;                    // History में अधिकतम इतने मिशन
   const STEPS = [
-    { t: 'ऐप इंस्टॉल करो और रजिस्टर करो', d: 'इंस्टॉल करके अपना खाता बनाओ', c: 30 },
+    { t: 'ऐप इंस्टॉल करो और रजिस्टर करो', d: 'Watch Ad में आए विज्ञापन से ऐप इंस्टॉल करके रजिस्टर करो', c: 30 },
     { t: 'स्क्रीनशॉट प्रूफ भेजो', d: '"इंस्टॉल और रजिस्टर कर लिया" का स्क्रीनशॉट', c: 40 },
-    { t: 'ऐप 5 मिनट चलाओ', d: 'स्क्रीनशॉट के 30 मिनट के अंदर करना है, नहीं तो मिशन फेल', c: 80 },
-    { t: '7 घंटे बाद, 5 मिनट चलाओ', d: 'पिछले काम के 7 घंटे बाद खुलेगा', c: 150, w: 7 * H },
-    { t: '15 घंटे बाद, 5 मिनट चलाओ', d: 'पिछले काम के 15 घंटे बाद खुलेगा', c: 200, w: 15 * H },
-    { t: '35 घंटे बाद, 5 मिनट चलाओ', d: 'पिछले काम के 35 घंटे बाद खुलेगा', c: 200, w: 35 * H }];
+    { t: 'ऐप 5 मिनट चलाओ', d: 'Claim दबाने के 30 मिनट में ऐप 5 मिनट चलाकर लौटो, नहीं तो मिशन फेल', c: 80 },
+    { t: '7 घंटे बाद, 5 मिनट चलाओ', d: 'काम 3 पूरा होने के 7 घंटे बाद खुलेगा', c: 150, w: 7 * H },
+    { t: '15 घंटे बाद, 5 मिनट चलाओ', d: 'काम 3 पूरा होने के 15 घंटे बाद खुलेगा', c: 200, w: 15 * H },
+    { t: '35 घंटे बाद, 5 मिनट चलाओ', d: 'काम 3 पूरा होने के 35 घंटे बाद खुलेगा', c: 200, w: 35 * H }];
   const TOTAL = STEPS.reduce((a, s) => a + s.c, 0);
   const MIS = {
     g1: { n: 'गिफ्ट 1', game: true, bg: 'linear-gradient(135deg,#7c4dff,#2F9BFF)', fg: '#5b3df0' },
@@ -32,6 +33,7 @@
   const WORDS = ['', 'एक', 'दो', 'तीन', 'चार', 'पाँच', 'छह', 'सात', 'आठ', 'नौ', 'दस', 'ग्यारह', 'बारह', 'तेरह', 'चौदह', 'पंद्रह', 'सोलह', 'सत्रह', 'अठारह', 'उन्नीस', 'बीस'];
   const MON = ['जन', 'फ़र', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुला', 'अग', 'सित', 'अक्टू', 'नव', 'दिस'];
   const OPT_BG = ['#7c4dff', '#22a06b', '#ff8a3d', '#ec4899'];
+  const IDS = ['g1', 'g2', 'so'];
 
   const $ = (i) => document.getElementById(i);
   const E = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -43,37 +45,87 @@
   const ADS = () => { const A = window.TTAds; return A && typeof A.available === 'function' && A.available() ? A : null; };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const fmt = (ts) => { const d = new Date(ts); return d.getDate() + ' ' + MON[d.getMonth()] + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const dayKey = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10);   // भारत की तारीख़
 
   /* ---------- डेटा ----------
-     u.gf[id] = { dia, ms: [मिशन, ...] }    मिशन = { id, st: run|done|fail, i, at[], use, link, cl[], t0, end, fi, ft } */
+     u.gf[id] = { dia, cnt, day:{d,n}, ms:[मिशन] }
+     मिशन = { id, no, st: run|done|fail, i (पूरे हुए काम), at[], use (Claim दबाने का समय), hid (ऐप से बाहर गया), cl[], t0, end, fi, ft } */
   function G(u, id) {
     if (!u.gf || typeof u.gf !== 'object' || Array.isArray(u.gf)) u.gf = {};
+    if (u.gfv !== 2) { Object.keys(u.gf).forEach((k) => { if (u.gf[k] && typeof u.gf[k] === 'object') { u.gf[k].ms = []; u.gf[k].cnt = 0; } }); u.gfv = 2; }
     const g = u.gf[id] = (u.gf[id] && typeof u.gf[id] === 'object') ? u.gf[id] : {};
     if (typeof g.dia !== 'number' || g.dia < 0) g.dia = 0;
+    if (typeof g.cnt !== 'number') g.cnt = 0;
+    if (!g.day || typeof g.day !== 'object') g.day = { d: '', n: 0 };
+    if (g.day.d !== dayKey()) g.day = { d: dayKey(), n: 0 };
     if (!Array.isArray(g.ms)) g.ms = [];
     g.ms = g.ms.filter((m) => m && typeof m === 'object' && Array.isArray(m.at));
     g.ms.forEach((m) => { if (!Array.isArray(m.cl)) m.cl = []; });
     return g;
   }
-  const newM = () => ({ id: Date.now().toString(36), st: 'run', i: 0, at: [], use: 0, link: 0, cl: [], t0: Date.now(), end: 0, fi: -1, ft: 0 });
-  const curM = (g) => { const m = g.ms[g.ms.length - 1]; return m && m.st === 'run' ? m : null; };
+  const leftToday = (g) => Math.max(0, DAY_MAX - g.day.n);
+  const runs = (g) => g.ms.filter((m) => m.st === 'run');
   const doneN = (g) => g.ms.filter((m) => m.st === 'done').length;
-  const lastDone = (g) => g.ms.some((m) => m.st === 'done');
-  function startM(g) { const m = newM(); g.ms.push(m); while (g.ms.length > KEEP) g.ms.shift(); return m; }
-  const opensAt = (m, i) => { const s = STEPS[i]; return s.w ? m.at[i - 1] + s.w : (i >= 2 ? m.at[i - 1] : 0); };
-  const deadAt = (m, i) => (i === 2 ? m.at[1] + WIN3 : i >= 3 ? opensAt(m, i) + WINH : 0);
-  /* समय निकल गया हो तो मिशन फेल */
-  function check(g) {
-    const m = curM(g); if (!m) return false;
-    const d = deadAt(m, m.i);
-    if (d && Date.now() > d) { m.st = 'fail'; m.fi = m.i; m.ft = d; m.end = d; m.use = 0; return true; }
-    return false;
+  function startM(g) {
+    g.cnt++; g.day.n++;
+    const m = { id: Date.now().toString(36), no: g.cnt, st: 'run', i: 0, at: [], use: 0, hid: 0, cl: [], t0: Date.now(), end: 0, fi: -1, ft: 0 };
+    g.ms.push(m); while (g.ms.length > KEEP) g.ms.shift();
+    return g.ms.length - 1;
   }
-  function state(u, id) { const g = G(u, id); if (check(g)) SAVE(u); return g; }
+  const opensAt = (m, i) => (i >= 3 && m.at[2] ? m.at[2] + STEPS[i].w : 0);
   const stepDone = (m, i) => m.st === 'done' || i < m.i;
   const earnedOf = (m) => STEPS.reduce((a, s, i) => a + (m.cl[i] ? s.c : 0), 0);
   const pendingOf = (m) => STEPS.reduce((a, s, i) => a + (stepDone(m, i) && !m.cl[i] ? s.c : 0), 0);
-  const whyFail = (m) => (m.fi === 2 ? 'स्क्रीनशॉट के 30 मिनट में ऐप 5 मिनट नहीं चलाया' : m.fi >= 3 ? STEPS[m.fi].t.split(',')[0] + ' वाला काम समय पर नहीं किया' : 'समय पर काम पूरा नहीं हुआ');
+  const whyFail = () => 'Claim दबाने के 30 मिनट में ऐप 5 मिनट नहीं चलाया';
+  /* Claim के बाद 30 मिनट निकल गए और काम पूरा नहीं हुआ तो मिशन फेल */
+  function check(g) {
+    let ch = false; const now = Date.now();
+    runs(g).forEach((m) => { if (m.i >= 2 && m.use && now > m.use + WIN) { m.st = 'fail'; m.fi = m.i; m.ft = m.use + WIN; m.end = m.ft; m.use = 0; m.hid = 0; ch = true; } });
+    return ch;
+  }
+  function state(u, id) { const g = G(u, id); if (check(g)) SAVE(u); return g; }
+
+  /* ---------- Coins जोड़ना (हर काम एक बार; सर्वर का `offer` रास्ता, ref अलग-अलग) ---------- */
+  function credit(u, id, m, i) {
+    if (m.cl[i]) return false;
+    const c = STEPS[i].c, ref = 'gf:' + id + ':' + m.id + ':' + i;
+    m.cl[i] = true;
+    u.coins = (u.coins || 0) + c; u.earned = (u.earned || 0) + c;
+    try { srvEarn('offer', c, ref); } catch (e) {}
+    try { if (!u.ledger) u.ledger = []; u.ledger.unshift({ id: uid('GFT'), type: 'Gift Reward', coins: c, at: new Date().toISOString(), ref: ref }); } catch (e) {}
+    return true;
+  }
+  async function completeStep(u, id, m) {
+    const i = m.i; if (m.st !== 'run' || i < 2 || i > 5) return false;
+    if (i === 5) { const at = m.at.slice(); at[5] = Date.now(); try { await writeDoc(id, 'done', '', JSON.stringify({ no: m.no, at: at })); } catch (e) {} }
+    if (m.st !== 'run' || m.i !== i) return false;
+    m.at[i] = Date.now(); m.i = i + 1; m.use = 0; m.hid = 0;
+    credit(u, id, m, i);
+    if (m.i >= 6) { m.st = 'done'; m.end = m.at[5]; }
+    SAVE(u); return true;
+  }
+  /* ऐप से बाहर जाकर 5 मिनट बाद लौटा तो काम अपने आप पूरा */
+  async function resume() {
+    const u = USER(); if (!u) return; let any = false;
+    for (const id of IDS) {
+      const g = state(u, id);
+      for (const m of runs(g)) {
+        if (!(m.i >= 2 && m.use && m.hid)) continue;
+        const now = Date.now();
+        if (now - m.hid >= USE_MS && now <= m.use + WIN) { if (await completeStep(u, id, m)) { any = true; TOAST('🎉 काम पूरा हुआ, Coins जुड़ गए'); } }
+        else if (now - m.hid < USE_MS) { m.hid = 0; SAVE(u); any = true; TOAST('ऐप 5 मिनट नहीं चलाया। 30 मिनट में फिर जाकर 5 मिनट चलाओ।'); }
+      }
+    }
+    if (any && cur) render(); else ensureHome();
+  }
+  document.addEventListener('visibilitychange', () => {
+    const u = USER(); if (!u) return;
+    if (document.hidden) {
+      let ch = false;
+      IDS.forEach((id) => runs(G(u, id)).forEach((m) => { if (m.i >= 2 && m.use && !m.hid && Date.now() <= m.use + WIN) { m.hid = Date.now(); ch = true; } }));
+      if (ch) SAVE(u);
+    } else resume();
+  });
 
   /* ---------- CSS ---------- */
   const CSS = `
@@ -111,7 +163,6 @@
 .gfact.pk{background:linear-gradient(135deg,#ec4899,#c92a7a)}.gfact:disabled{opacity:.55}
 .gfban{border-radius:18px;padding:14px;margin-bottom:12px;color:#fff;font-weight:700;text-align:center}
 .gfban.bad{background:linear-gradient(135deg,#e5484d,#b4232a)}.gfban.good{background:linear-gradient(135deg,#22a06b,#16805a)}
-.gfban .gfbtn{margin-top:10px;color:#333}
 .gfad{width:100%;border:0;border-radius:18px;padding:14px;font-size:16px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff8a3d,#f06a12);box-shadow:0 6px 14px rgba(240,106,18,.35);margin-top:4px}
 .gfbusy{position:fixed;inset:0;z-index:1300;background:rgba(20,20,40,.8);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;text-align:center;padding:30px}
 .gfgift{text-align:center;margin-top:30px}.gfgift .gfbtn{background:linear-gradient(135deg,#ff8a3d,#f06a12);color:#fff;font-size:18px;padding:14px 32px}
@@ -130,13 +181,10 @@
 
   /* ---------- होम की पट्टियाँ ---------- */
   function stripHTML(u, id) {
-    const g = state(u, id), M = MIS[id], m = curM(g);
-    let sub, pct, btn;
-    if (m) { sub = 'गिफ्ट मिशन चल रहा · ' + m.i + '/6 काम'; pct = m.i / 6 * 100; btn = 'खोलो'; }
-    else if (M.game) { sub = 'नंबर पहचानो · 💎 ' + g.dia + '/' + NEED + (doneN(g) ? ' · पूरे: ' + doneN(g) : ''); pct = g.dia / NEED * 100; btn = g.dia >= NEED ? '🎁 खोलो' : 'खेलो'; }
-    else if (lastDone(g)) { sub = 'पूरा ✓ · 🪙 ' + TOTAL + ' Coins'; pct = 100; btn = 'देखो'; }
-    else { sub = '6 काम · 🪙 ' + TOTAL + ' Coins (₹7)'; pct = 0; btn = 'शुरू करो'; }
-    return '<div class="gfst" data-gf="' + id + '" style="background:' + M.bg + ';cursor:pointer"><div class="gfrow"><div><b style="font-size:18px">' + E(M.n) + '</b><div style="font-size:12px;opacity:.92;margin-top:2px">' + E(sub) + '</div></div><button class="gfbtn" style="color:' + M.fg + '">' + btn + '</button></div><div class="gfbar"><i style="width:' + pct.toFixed(1) + '%"></i></div></div>';
+    const g = state(u, id), M = MIS[id], r = runs(g).length;
+    const sub = 'नंबर पहचानो · 💎 ' + g.dia + '/' + NEED + (r ? ' · चल रहे मिशन: ' + r : '') + (doneN(g) ? ' · पूरे: ' + doneN(g) : '');
+    const btn = g.dia >= NEED ? '🎁 खोलो' : 'खेलो';
+    return '<div class="gfst" data-gf="' + id + '" style="background:' + M.bg + ';cursor:pointer"><div class="gfrow"><div><b style="font-size:18px">' + E(M.n) + '</b><div style="font-size:12px;opacity:.92;margin-top:2px">' + E(sub) + '</div></div><button class="gfbtn" style="color:' + M.fg + '">' + btn + '</button></div><div class="gfbar"><i style="width:' + Math.min(100, g.dia / NEED * 100).toFixed(1) + '%"></i></div></div>';
   }
   function ensureHome() {
     try {
@@ -159,8 +207,8 @@
   function close() { clearInterval(tick); tick = null; const p = $('gfPage'); if (p) p.remove(); const b = $('gfBusy'); if (b) b.remove(); cur = null; busy = false; round = null; ensureHome(); }
   function open(id) {
     const u = USER(); if (!u) return TOAST('पहले लॉगिन करें।');
-    addCss(); const g = state(u, id), M = MIS[id];
-    cur = { id, view: curM(g) ? 'gift' : M.game ? 'game' : 'unlock', back: [], tab: 'all', sel: null };
+    addCss(); state(u, id);
+    cur = { id, view: MIS[id].game ? 'game' : 'unlock', back: [], tab: 'all', sel: -1 };
     render();
   }
   function go(view, extra) { cur.back.push({ view: cur.view, tab: cur.tab, sel: cur.sel }); cur.view = view; if (extra) Object.assign(cur, extra); render(); }
@@ -176,26 +224,23 @@
     if (!cur) return; const u = USER(); if (!u) return close();
     const p = page(); clearInterval(tick); tick = null;
     const g = state(u, cur.id);
-    if ((cur.view === 'game' || cur.view === 'unlock') && curM(g)) cur.view = 'gift';
-    if (cur.view === 'gift' && !MIS[cur.id].game && !curM(g)) cur.view = 'unlock';
     let h;
     if (cur.view === 'game') h = gameHTML(u, g);
     else if (cur.view === 'unlock') h = soHTML(u, g);
     else if (cur.view === 'hist') h = histHTML(u, g);
-    else if (cur.view === 'det') h = detHTML(u, g);
-    else h = giftHTML(u, g);
-    p.style.background = ''; p.innerHTML = h; p.scrollTop = 0;
-    if (cur.view === 'unlock') { p.style.background = 'linear-gradient(#f06a12,#8a2a0a)'; p.style.color = '#fff'; } else p.style.color = '';
+    else h = detHTML(u, g);
+    p.style.background = cur.view === 'unlock' ? 'linear-gradient(#f06a12,#8a2a0a)' : ''; p.style.color = cur.view === 'unlock' ? '#fff' : '';
+    p.innerHTML = h; p.scrollTop = 0;
     $('gfX').onclick = back;
     if ($('gfHist')) $('gfHist').onclick = () => go('hist');
     if ($('gfHist2')) $('gfHist2').onclick = () => go('hist');
     if (cur.view === 'game') bindGame(u, g);
     else if (cur.view === 'unlock') bindSo(u, g);
     else if (cur.view === 'hist') bindHist(u, g);
-    else bindGift(u, g);
+    else bindDet(u, g);
   }
 
-  /* ----- गेम ----- */
+  /* ----- गेम (गिफ्ट 1 / गिफ्ट 2) ----- */
   function newRound() {
     const pool = []; while (pool.length < 4) { const n = 1 + Math.floor(Math.random() * 20); if (pool.indexOf(n) < 0) pool.push(n); }
     const kind = ['word', 'word', 'big', 'small'][Math.floor(Math.random() * 4)];
@@ -203,14 +248,17 @@
     if (kind === 'big') ans = Math.max.apply(null, pool); else if (kind === 'small') ans = Math.min.apply(null, pool); else ans = pool[Math.floor(Math.random() * 4)];
     round = { nums: pool, kind, ans };
   }
-  const doneCard = (g) => '<div class="gfdone"><div><small>पूरे हुए गिफ्ट मिशन</small><b>🏅 ' + doneN(g) + '</b></div><button class="gfbtn" id="gfHist2" style="color:#fff;background:linear-gradient(135deg,#7c4dff,#5b3df0)">View History</button></div>';
+  const doneCard = (g, dark) => '<div class="gfdone"><div><small>पूरे हुए गिफ्ट मिशन</small><b>🏅 ' + doneN(g) + '</b></div><button class="gfbtn" id="gfHist2" style="color:#fff;background:linear-gradient(135deg,#7c4dff,#5b3df0)">View History</button></div>';
   function gameHTML(u, g) {
     const M = MIS[cur.id], full = g.dia >= NEED;
     if (!round) newRound();
-    const bar = '<div class="gfst" style="background:' + M.bg + '"><div class="gfrow"><b style="font-size:15px">' + (full ? 'पट्टी पूरी भर गई!' : 'भरो पट्टी, खोलो इनाम') + '</b><span class="gfbtn" style="color:' + M.fg + ';padding:6px 12px">' + g.dia + '/' + NEED + (full ? ' ✓' : '') + '</span></div><div class="gfbar" style="height:16px"><i style="width:' + (g.dia / NEED * 100).toFixed(1) + '%"></i></div><div style="font-size:11px;text-align:right;margin-top:4px;opacity:.9">← पट्टी दाएँ से बाएँ भरती है</div></div>';
+    const bar = '<div class="gfst" style="background:' + M.bg + '"><div class="gfrow"><b style="font-size:15px">' + (full ? 'पट्टी पूरी भर गई!' : 'भरो पट्टी, खोलो इनाम') + '</b><span class="gfbtn" style="color:' + M.fg + ';padding:6px 12px">' + g.dia + '/' + NEED + (full ? ' ✓' : '') + '</span></div><div class="gfbar" style="height:16px"><i style="width:' + Math.min(100, g.dia / NEED * 100).toFixed(1) + '%"></i></div><div style="font-size:11px;text-align:right;margin-top:4px;opacity:.9">← पट्टी दाएँ से बाएँ भरती है</div></div>';
     const right = histBtn + '<div class="gfdia">' + diaSvg + g.dia + '</div>';
     if (full) {
-      return top(M.n, right) + bar + '<div class="gfgift"><svg viewBox="0 0 120 120" width="130" height="130"><rect x="14" y="48" width="92" height="62" rx="10" fill="#ff8a3d"/><rect x="8" y="34" width="104" height="22" rx="8" fill="#f06a12"/><rect x="52" y="34" width="16" height="76" fill="#ffd54a"/><path d="M60 34C40 8 18 20 34 34zM60 34C80 8 102 20 86 34z" fill="#ffd54a"/></svg><div style="font-weight:800;font-size:20px;margin:8px 0 14px">बधाई! गिफ्ट तैयार है</div><button class="gfbtn" id="gfOpen">🎁 गिफ्ट खोलो</button><div class="gfnote">गिफ्ट खोलने पर ' + NEED + ' डायमंड खर्च होंगे और 6 कामों का गिफ्ट मिशन शुरू होगा।</div></div>' + doneCard(g);
+      const lim = leftToday(g) <= 0;
+      return top(M.n, right) + bar + '<div class="gfgift"><svg viewBox="0 0 120 120" width="130" height="130"><rect x="14" y="48" width="92" height="62" rx="10" fill="#ff8a3d"/><rect x="8" y="34" width="104" height="22" rx="8" fill="#f06a12"/><rect x="52" y="34" width="16" height="76" fill="#ffd54a"/><path d="M60 34C40 8 18 20 34 34zM60 34C80 8 102 20 86 34z" fill="#ffd54a"/></svg><div style="font-weight:800;font-size:20px;margin:8px 0 14px">बधाई! गिफ्ट तैयार है</div>'
+        + (lim ? '<button class="gfbtn" disabled style="background:#c8cce6;color:#fff">आज की ' + DAY_MAX + ' की सीमा पूरी</button><div class="gfnote">कल फिर खोल सकोगे।</div>'
+          : '<button class="gfbtn" id="gfOpen">🎁 गिफ्ट खोलो</button><div class="gfnote">गिफ्ट खोलने पर ' + NEED + ' डायमंड खर्च होंगे और 6 कामों का गिफ्ट मिशन शुरू होगा। आज ' + leftToday(g) + ' बार और खुल सकता है।</div>') + '</div>' + doneCard(g);
     }
     let hint = ''; const r = round;
     if (r.kind === 'word') hint = '<small>हिंट: यह नंबर चुनो</small><b>' + WORDS[r.ans] + '</b>';
@@ -220,8 +268,8 @@
   }
   function bindGame(u, g) {
     if ($('gfOpen')) $('gfOpen').onclick = () => {
-      const g2 = G(u, cur.id); if (g2.dia < NEED || curM(g2)) return;
-      g2.dia -= NEED; startM(g2); SAVE(u); round = null; cur.view = 'gift'; render();
+      const g2 = G(u, cur.id); if (g2.dia < NEED || leftToday(g2) <= 0) return;
+      g2.dia -= NEED; const k = startM(g2); SAVE(u); round = null; go('det', { sel: k });
     };
     document.querySelectorAll('.gfo').forEach((b) => b.onclick = async () => {
       if (busy) return;
@@ -235,7 +283,7 @@
       round = null; busy = false; render();
     });
   }
-  /* हर पेज बदलने से पहले विज्ञापन। वेब पर (जहाँ Ad नहीं) सीधे आगे बढ़ता है */
+  /* विज्ञापन। वेब पर (जहाँ Ad नहीं) सीधे आगे बढ़ता है */
   async function showAd(msg) {
     const A = ADS(); if (!A) return true;
     const d = document.createElement('div'); d.id = 'gfBusy'; d.className = 'gfbusy'; d.textContent = msg + '…'; document.body.appendChild(d);
@@ -244,132 +292,105 @@
     d.remove(); return !!ok;
   }
 
-
-  /* ----- Super Offer: पहले अनलॉक (💎 गिफ्ट 1 + गिफ्ट 2 के मिलाकर) ----- */
-  const soBal = (u) => G(u, 'g1').dia + G(u, 'g2').dia;
+  /* ----- Super Offer: पुराने Play Game वाले 💎 (u.dia), फ़ीस SO_FEE ----- */
+  const soBal = (u) => (typeof u.dia === 'number' && u.dia > 0 ? u.dia : 0);
   function soHTML(u, g) {
-    const bal = soBal(u), ok = bal >= NEED, done = lastDone(g), last = g.ms[g.ms.length - 1], failed = last && last.st === 'fail';
+    const bal = soBal(u), ok = bal >= SO_FEE, lim = leftToday(g) <= 0;
     let btn;
-    if (done) btn = '<button class="gfbtn" disabled style="width:100%;margin-top:12px;background:#16805a;color:#fff;padding:14px;font-size:16px">✓ पूरा हो चुका</button>';
-    else if (ok) btn = '<button class="gfbtn" id="gfUnlock" style="width:100%;margin-top:12px;background:linear-gradient(135deg,#22a06b,#16805a);color:#fff;padding:14px;font-size:17px;box-shadow:0 0 0 4px rgba(255,255,255,.35)">✅ Complete</button><div class="gfnote" style="color:#fff">दबाने पर 💎 ' + NEED + ' कटेंगे और काम का पेज खुलेगा</div>';
-    else btn = '<button class="gfbtn" disabled style="width:100%;margin-top:12px;background:linear-gradient(135deg,#1a2a6c,#5c1a1a);color:#fff;padding:14px;font-size:16px">🔒 Unlock Offer</button><div class="gfnote" style="color:#fff">💎 ' + (NEED - bal) + ' और चाहिए · गिफ्ट 1 / गिफ्ट 2 का गेम खेलो</div>';
-    const p = $('gfPage'); if (p) p.style.background = 'linear-gradient(#f06a12,#8a2a0a)';
+    if (lim) btn = '<button class="gfbtn" disabled style="width:100%;margin-top:12px;background:rgba(255,255,255,.3);color:#fff;padding:14px;font-size:16px">आज की ' + DAY_MAX + ' की सीमा पूरी</button><div class="gfnote" style="color:#fff">कल फिर खोल सकोगे।</div>';
+    else if (ok) btn = '<button class="gfbtn" id="gfUnlock" style="width:100%;margin-top:12px;background:linear-gradient(135deg,#22a06b,#16805a);color:#fff;padding:14px;font-size:17px;box-shadow:0 0 0 4px rgba(255,255,255,.35)">✅ Complete</button><div class="gfnote" style="color:#fff">दबाने पर 💎 ' + SO_FEE + ' कटेंगे और काम का पेज खुलेगा · आज ' + leftToday(g) + ' बार और</div>';
+    else btn = '<button class="gfbtn" disabled style="width:100%;margin-top:12px;background:linear-gradient(135deg,#1a2a6c,#5c1a1a);color:#fff;padding:14px;font-size:16px">🔒 Unlock Offer</button><div class="gfnote" style="color:#fff">💎 ' + (SO_FEE - bal) + ' और चाहिए · Play Game खेलकर 💎 पाओ</div>';
     return '<div class="gftop" style="color:#fff"><button class="gfback" id="gfX">←</button><b>Super Offers</b><div class="gfdia" style="background:rgba(255,255,255,.22);color:#fff;box-shadow:none">' + diaSvg + bal + '</div></div>'
-      + (failed ? '<div class="gfban bad">पिछला मिशन फेल ✗<div style="font-weight:500;font-size:13px;margin-top:4px">' + E(whyFail(last)) + '</div></div>' : '')
       + '<div style="background:#7a1a08;border-radius:22px;padding:14px;text-align:center"><b style="font-size:16px">Your Statistics</b><div style="background:#f0502a;border-radius:16px;margin-top:10px;padding:12px;display:flex;justify-content:space-around;align-items:center"><div><b style="font-size:24px">🏅 ' + doneN(g) + '</b><div style="font-size:12px;margin:2px 0 8px">पूरे हुए</div><button class="gfbtn" id="gfHist2" style="background:rgba(255,255,255,.22);color:#fff;padding:7px 14px;font-size:12px">📜 View History</button></div></div></div>'
       + '<div style="margin:16px 2px 8px;font-weight:800">✦ Super Offers <span style="background:#7a1a08;padding:2px 8px;font-size:12px">NEW OFFER</span></div>'
-      + '<div style="background:rgba(255,255,255,.2);border-radius:20px;padding:14px"><div class="gfrow"><div><b style="font-size:16px">WATCH AD</b><div style="font-size:15px;margin-top:4px">🪙 ' + TOTAL + '</div></div><div style="background:#10204f;border-radius:20px;padding:4px 12px 4px 4px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px"><span style="background:#fff;color:#111;border-radius:16px;padding:6px 10px">💎 ' + NEED + '</span>Fees</div></div>' + btn + '</div>';
+      + '<div style="background:rgba(255,255,255,.2);border-radius:20px;padding:14px"><div class="gfrow"><div><b style="font-size:16px">WATCH AD</b><div style="font-size:15px;margin-top:4px">🪙 ' + TOTAL + '</div></div><div style="background:#10204f;border-radius:20px;padding:4px 12px 4px 4px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px"><span style="background:#fff;color:#111;border-radius:16px;padding:6px 10px">💎 ' + SO_FEE + '</span>Fees</div></div>' + btn + '</div>';
   }
   function bindSo(u, g) {
     const b = $('gfUnlock'); if (!b) return;
     b.onclick = () => {
-      const g1 = G(u, 'g1'), g2 = G(u, 'g2'), so = G(u, 'so');
-      if (curM(so) || lastDone(so) || g1.dia + g2.dia < NEED) return;
-      let need = NEED; const a = Math.min(g1.dia, need); g1.dia -= a; need -= a; g2.dia -= need;
-      startM(so); SAVE(u); cur.view = 'gift'; render();
+      const so = G(u, 'so'); if (leftToday(so) <= 0 || soBal(u) < SO_FEE) return;
+      u.dia = soBal(u) - SO_FEE;
+      try { if (!u.diaLog) u.diaLog = []; u.diaLog.unshift({ id: uid('DM'), type: 'Offer Fee', dia: -SO_FEE, at: new Date().toISOString(), ref: 'so' }); } catch (e) {}
+      const k = startM(so); SAVE(u); go('det', { sel: k });
     };
   }
 
-  /* ----- गिफ्ट मिशन पेज (6 काम) ----- */
+  /* ----- मिशन का पेज (6 काम) ----- */
   const fmtHMS = (ms) => { ms = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(ms / 3600), m = Math.floor(ms % 3600 / 60), s = ms % 60; return (h ? h + ' घंटा ' : '') + (h || m ? String(m).padStart(2, '0') + ':' : '') + String(s).padStart(2, '0'); };
   const fmtMS = (ms) => { ms = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(ms / 60)).padStart(2, '0') + ':' + String(ms % 60).padStart(2, '0'); };
-  const adBtn = () => '<button class="gfad" id="gfAd">▶ Watch Ad</button><div class="gfnote">विज्ञापन सिर्फ़ देखने के लिए है। उस पर क्लिक या कोई ऐप इंस्टॉल करना तुम्हारी मर्ज़ी है, उसका कोई इनाम नहीं मिलेगा।</div>';
-  function giftHTML(u, g) {
-    const M = MIS[cur.id], m = curM(g);
-    const right = histBtn;
-    if (!m) {
-      // कोई मिशन नहीं चल रहा (सिर्फ़ Super Offer में पहुँच सकते हैं)
-      const done = lastDone(g), failed = g.ms.length && g.ms[g.ms.length - 1].st === 'fail';
-      let h = top(M.n, right);
-      if (done) h += '<div class="gfban good">पूरा हो चुका ✓<div style="font-weight:500;font-size:13px;margin-top:4px">यह ऑफ़र तुम पूरा कर चुके हो। पूरा हाल History में देखो।</div></div>';
-      else {
-        if (failed) h += '<div class="gfban bad">पिछला गिफ्ट मिशन फेल ✗<div style="font-weight:500;font-size:13px;margin-top:4px">' + E(whyFail(g.ms[g.ms.length - 1])) + '</div></div>';
-        h += '<div class="gfst" style="background:' + M.bg + '"><b style="font-size:18px">' + E(M.n) + '</b><div style="font-size:13px;margin-top:4px">सारे 6 काम पूरे करो। कुल 🪙 ' + TOTAL + ' Coins (₹7)।</div><div style="margin-top:12px"><button class="gfbtn" style="color:' + M.fg + '" id="gfStart">' + (failed ? 'फिर से शुरू करो' : 'शुरू करो') + '</button></div></div>';
-      }
-      return h + listHTML(null, true) + adBtn();
-    }
-    return top(M.n, right) + missionHead(g, m) + listHTML(m, true) + adBtn();
-  }
-  function missionHead(g, m) {
-    return '<div style="font-weight:800;font-size:22px;margin:2px">' + m.i + '/6 काम पूरे</div><div style="color:#6b7090;font-size:12px;margin:0 2px 10px">कमाए: 🪙 ' + earnedOf(m) + ' / ' + TOTAL + ' · लेने बाकी: 🪙 ' + pendingOf(m) + '</div>';
-  }
-  /* act=true: चालू मिशन के काम-बटन दिखें; false: सिर्फ़ पढ़ने वाला (History) */
+  const adBtn = () => '<button class="gfad" id="gfAd">▶ Watch Ad</button><div class="gfnote">विज्ञापन देखो। उसमें जो ऐप पसंद आए उसे इंस्टॉल करना तुम्हारी मर्ज़ी है। विज्ञापन देखने या उस पर क्लिक करने का कोई इनाम नहीं मिलेगा।</div>';
+  /* act=true: चालू मिशन के बटन दिखें; false: सिर्फ़ पढ़ने वाला */
   function listHTML(m, act) {
+    const now = Date.now();
     return STEPS.map((s, i) => {
-      const ok = m && stepDone(m, i);
-      const failedHere = m && m.st === 'fail' && i === m.fi;
-      const curr = m && m.st === 'run' && i === m.i;
+      const ok = stepDone(m, i), failedHere = m.st === 'fail' && i === m.fi, run = m.st === 'run';
+      const curr = run && ((i < 2 && m.i < 2 && (i === 0 || i === 1)) || (i >= 2 && i === m.i));
       const cls = ok ? 'ok' : failedHere ? 'bad' : curr ? '' : 'lock';
-      let sub = '';
-      if (ok) sub = '<div class="gfs ok">पूरा हुआ' + (m.at[i] ? ' · ' + fmt(m.at[i]) : '') + '</div>';
-      else if (failedHere) sub = '<div class="gfs bd">समय निकल गया</div>';
-      else if (curr && act) sub = stepAct(m, i);
-      else if (m && m.st === 'fail') sub = '<div class="gfs lk">नहीं खुला</div>';
-      let right = '<div class="gfc">🪙 ' + s.c + '</div>';
-      if (ok) right = m.cl[i] ? '<div class="gfgot">✓ मिले<br>🪙 ' + s.c + '</div>' : '<button class="gfcl" data-cl="' + i + '">Claim<br>🪙 ' + s.c + '</button>';
+      let sub = '', right = '<div class="gfc">🪙 ' + s.c + '</div>';
+      if (ok) {
+        sub = '<div class="gfs ok">पूरा हुआ' + (m.at[i] ? ' · ' + fmt(m.at[i]) : '') + '</div>';
+        right = m.cl[i] ? '<div class="gfgot">✓ मिले<br>🪙 ' + s.c + '</div>' : '<button class="gfcl" data-cl="' + i + '">Claim<br>🪙 ' + s.c + '</button>';
+      } else if (failedHere) sub = '<div class="gfs bd">30 मिनट में पूरा नहीं हुआ</div>';
+      else if (curr && act) {
+        if (i === 0) sub = '<div class="gfs">Watch Ad से ऐप इंस्टॉल करके रजिस्टर करो</div>';
+        else if (i === 1) sub = '<button class="gfact pk" data-a="shot">स्क्रीनशॉट भेजो</button><input type="file" accept="image/*" hidden id="gfFile">';
+        else {
+          const op = opensAt(m, i);
+          if (now < op) sub = '<div class="gfs lk" data-open="' + op + '">खुलने में: ' + fmtHMS(op - now) + '</div>';
+          else if (!m.use) right = '<button class="gfcl" data-a="go">Claim<br>🪙 ' + s.c + '</button>';
+          else {
+            const dl = m.use + WIN;
+            sub = '<div class="gfs bd" data-dead="' + dl + '">इतने में करना है: ' + fmtMS(dl - now) + '</div><div class="gfs" style="margin-top:3px">इंस्टॉल किया ऐप 5 मिनट चलाकर यहाँ लौटो</div>';
+            if (now >= m.use + USE_MS) sub += '<button class="gfact" data-a="fin">पूरा करो</button>';
+            else sub += '<div class="gfs lk" data-fin="' + (m.use + USE_MS) + '" style="margin-top:3px">पूरा करने का बटन: ' + fmtMS(m.use + USE_MS - now) + ' बाद</div>';
+          }
+        }
+      } else if (m.st === 'fail' && !ok) sub = '<div class="gfs lk">नहीं खुला</div>';
       return '<div class="gfcard ' + cls + '" data-ttx="1"><div class="gfn">' + (ok ? '✓' : failedHere ? '✗' : i + 1) + '</div><div class="gfx"><b>' + E(s.t) + '</b><small>' + E(s.d) + '</small>' + sub + '</div>' + right + '</div>';
     }).join('');
   }
-  function stepAct(m, i) {
-    const now = Date.now();
-    if (i === 0) {
-      if (!m.link) return '<button class="gfact" data-a="link">इंस्टॉल करो</button>';
-      const left = m.link + LINK_WAIT - now;
-      return left > 0 ? '<div class="gfs" data-wait="' + (m.link + LINK_WAIT) + '">थोड़ा रुको… ' + Math.ceil(left / 1000) + ' सेकंड</div>' : '<button class="gfact" data-a="s0">हो गया: इंस्टॉल और रजिस्टर कर लिया</button>';
-    }
-    if (i === 1) return '<button class="gfact pk" data-a="shot">स्क्रीनशॉट भेजो</button><input type="file" accept="image/*" hidden id="gfFile">';
-    const op = opensAt(m, i), dl = deadAt(m, i);
-    if (now < op) return '<div class="gfs lk" data-open="' + op + '">खुलने में: ' + fmtHMS(op - now) + '</div>';
-    let h = '<div class="gfs bd" data-dead="' + dl + '">इतने में करना है: ' + fmtMS(dl - now) + '</div>';
-    if (!m.use) return h + '<button class="gfact" data-a="use">5 मिनट शुरू करो</button>';
-    const left = m.use + USE_MS - now;
-    if (left > 0) return h + '<div class="gfs" style="margin-top:4px" data-use="' + (m.use + USE_MS) + '">ऐप चलाते रहो: ' + fmtMS(left) + '</div>';
-    return h + '<button class="gfact" data-a="fin">पूरा करो</button>';
+  const BG = { run: 'linear-gradient(135deg,#2aa8f0,#1b7fd3)', done: 'linear-gradient(135deg,#22a06b,#16805a)', fail: 'linear-gradient(135deg,#e5484d,#b4232a)' };
+  const BADGE = { run: 'चल रहा ⏳', done: 'पूरा ✓', fail: 'फेल ✗' };
+  function detHTML(u, g) {
+    const m = g.ms[cur.sel]; if (!m) return top('गिफ्ट मिशन', '') + '<div class="gfempty">मिशन नहीं मिला।</div>';
+    let sum = '<div class="gfsum" style="background:' + BG[m.st] + '"><div class="gfrow"><b style="font-size:19px">' + (m.st === 'done' ? '6/6 काम पूरे 🎉' : m.st === 'fail' ? 'मिशन फेल ✗' : Math.min(m.i, 6) + '/6 काम पूरे') + '</b><span class="gfbd">' + BADGE[m.st] + '</span></div>';
+    sum += '<div class="gfrow"><span>शुरू</span><b>' + fmt(m.t0) + '</b></div>';
+    if (m.st === 'done') sum += '<div class="gfrow"><span>खत्म</span><b>' + fmt(m.end) + '</b></div>';
+    if (m.st === 'fail') sum += '<div class="gfrow"><span>फेल हुआ</span><b>' + fmt(m.ft) + '</b></div><div class="gfrow"><span>कारण</span><b style="text-align:right">' + E(whyFail()) + '</b></div>';
+    sum += '<div class="gfrow"><span>कमाए / लेने बाकी</span><b>🪙 ' + earnedOf(m) + ' / ' + TOTAL + ' · ' + pendingOf(m) + ' बाकी</b></div></div>';
+    return top('गिफ्ट मिशन · ' + m.no, '') + sum + listHTML(m, m.st === 'run') + (m.st === 'run' ? adBtn() : '');
   }
-  function bindGift(u, g) {
-    const M = MIS[cur.id];
+  function bindDet(u, g) {
+    const m = g.ms[cur.sel]; if (!m) return;
+    document.querySelectorAll('[data-cl]').forEach((b) => b.onclick = () => claim(u, +b.dataset.cl));
     if ($('gfAd')) $('gfAd').onclick = async () => {
       const A = ADS(); if (!A) return TOAST('विज्ञापन अभी उपलब्ध नहीं है।');
       $('gfAd').disabled = true; try { await A.showRewarded(); } catch (e) {} if ($('gfAd')) $('gfAd').disabled = false;
     };
-    if ($('gfStart')) $('gfStart').onclick = () => { const gg = G(u, cur.id); if (curM(gg) || (!M.game && lastDone(gg))) return; startM(gg); SAVE(u); render(); };
-    document.querySelectorAll('[data-cl]').forEach((b) => b.onclick = () => claim(u, +b.dataset.cl, b));
-    const m = curM(g);
-    if (cur.view === 'det') { const dm = g.ms[cur.sel]; if (dm && dm === m) bindRun(u, g, m); return; }
-    if (m) bindRun(u, g, m);
-  }
-  function bindRun(u, g, m) {
+    if (m.st !== 'run') return;
     document.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => act(b, u, b.dataset.a));
     const f = $('gfFile'); if (f) f.onchange = () => { if (f.files && f.files[0]) sendShot(u, f.files[0]); };
     tick = setInterval(() => {
       if (!cur) return; const gg = G(u, cur.id); if (check(gg)) { SAVE(u); return render(); }
       let redo = false; const now = Date.now();
-      document.querySelectorAll('[data-wait]').forEach((e) => { const l = +e.dataset.wait - now; if (l <= 0) redo = true; else e.textContent = 'थोड़ा रुको… ' + Math.ceil(l / 1000) + ' सेकंड'; });
       document.querySelectorAll('[data-open]').forEach((e) => { const l = +e.dataset.open - now; if (l <= 0) redo = true; else e.textContent = 'खुलने में: ' + fmtHMS(l); });
       document.querySelectorAll('[data-dead]').forEach((e) => { const l = +e.dataset.dead - now; if (l <= 0) redo = true; else e.textContent = 'इतने में करना है: ' + fmtMS(l); });
-      document.querySelectorAll('[data-use]').forEach((e) => { const l = +e.dataset.use - now; if (l <= 0) redo = true; else e.textContent = 'ऐप चलाते रहो: ' + fmtMS(l); });
+      document.querySelectorAll('[data-fin]').forEach((e) => { const l = +e.dataset.fin - now; if (l <= 0) redo = true; else e.textContent = 'पूरा करने का बटन: ' + fmtMS(l) + ' बाद'; });
       if (redo) render();
     }, 1000);
   }
-  /* Claim: उस काम के Coins एक बार जुड़ते हैं (सर्वर का `offer` रास्ता, ref हर काम का अलग) */
-  function claim(u, i, btn) {
-    const g = G(u, cur.id); const m = cur.view === 'det' ? g.ms[cur.sel] : (curM(g) || g.ms[g.ms.length - 1]);
-    if (!m || !(i >= 0 && i < STEPS.length) || !stepDone(m, i) || m.cl[i]) return;
-    if (!fuid()) return TOAST('पहले लॉगिन करें।');
-    const c = STEPS[i].c, ref = 'gf:' + cur.id + ':' + m.id + ':' + i;
-    m.cl[i] = true;
-    u.coins = (u.coins || 0) + c; u.earned = (u.earned || 0) + c;
-    try { srvEarn('offer', c, ref); } catch (e) {}
-    try { if (!u.ledger) u.ledger = []; u.ledger.unshift({ id: uid('GFT'), type: 'Gift Reward', coins: c, at: new Date().toISOString(), ref: ref }); } catch (e) {}
-    SAVE(u); TOAST('🎉 ' + c + ' Coins मिल गए'); render();
+  /* काम 1 और 2 का Claim (Coins एक बार जुड़ते हैं) */
+  function claim(u, i) {
+    const g = G(u, cur.id), m = g.ms[cur.sel];
+    if (!m || !(i === 0 || i === 1) || !stepDone(m, i) || m.cl[i]) return;
+    if (!credit(u, cur.id, m, i)) return;
+    SAVE(u); TOAST('🎉 ' + STEPS[i].c + ' Coins मिल गए'); render();
   }
   function act(b, u, a) {
-    const g = G(u, cur.id), m = curM(g); if (!m) return;
-    if (a === 'link') { if (LINK) { try { window.open(LINK, '_blank'); } catch (e) { location.href = LINK; } } else TOAST('ऑफ़र का लिंक अभी जुड़ा नहीं है, जल्द चालू होगा।'); m.link = Date.now(); SAVE(u); render(); }
-    else if (a === 's0') { m.at[0] = Date.now(); m.i = 1; SAVE(u); render(); }
-    else if (a === 'shot') { const f = $('gfFile'); if (f) f.click(); }
-    else if (a === 'use') { m.use = Date.now(); SAVE(u); render(); }
-    else if (a === 'fin') finish(u, b);
+    const g = G(u, cur.id), m = g.ms[cur.sel]; if (!m || m.st !== 'run') return;
+    if (a === 'shot') { const f = $('gfFile'); if (f) f.click(); }
+    else if (a === 'go') { if (m.i < 2 || m.use || Date.now() < opensAt(m, m.i)) return; m.use = Date.now(); m.hid = 0; SAVE(u); TOAST('30 मिनट का टाइमर चालू। इंस्टॉल किया ऐप 5 मिनट चलाकर लौटो।'); render(); }
+    else if (a === 'fin') { if (m.use && Date.now() >= m.use + USE_MS) { b.disabled = true; completeStep(u, cur.id, m).then((ok) => { if (ok) TOAST('🎉 काम पूरा हुआ, Coins जुड़ गए'); if (cur) render(); }); } }
   }
   /* स्क्रीनशॉट छोटा करके Firestore में भेजना */
   function shrink(file) {
@@ -387,34 +408,22 @@
       img.src = url;
     });
   }
-  function writeDoc(mid, k, p, t) {
-    const d = db(), id = fuid(); if (!d || !id) return Promise.reject(new Error('login'));
-    return d.collection('giftClaims').doc(id + '_' + mid + '_' + k + '_' + Date.now()).set({ uid: id, mid: mid, k: k, at: new Date().toISOString(), p: p || '', t: t || '' });
+  function writeDoc(id, k, p, t) {
+    const d = db(), uid0 = fuid(); if (!d || !uid0) return Promise.reject(new Error('login'));
+    return d.collection('giftClaims').doc(uid0 + '_' + id + '_' + k + '_' + Date.now()).set({ uid: uid0, mid: id, k: k, at: new Date().toISOString(), p: p || '', t: t || '' });
   }
   async function sendShot(u, file) {
     const b = document.querySelector('[data-a="shot"]'); if (b) { b.disabled = true; b.textContent = 'भेज रहे हैं…'; }
     try {
-      const p = await shrink(file); await writeDoc(cur.id, 'proof', p, '');
-      const m = curM(G(u, cur.id)); if (!m || m.i !== 1) return;
-      m.at[1] = Date.now(); m.i = 2; SAVE(u); TOAST('स्क्रीनशॉट भेज दिया। अब 30 मिनट में ऐप 5 मिनट चलाओ।'); render();
+      const g = G(u, cur.id), m = g.ms[cur.sel]; if (!m || m.st !== 'run' || m.i >= 2) return;
+      const p = await shrink(file); await writeDoc(cur.id + ':' + m.id, 'proof', p, 'मिशन ' + m.no);
+      if (m.st !== 'run' || m.i >= 2) return;
+      m.at[0] = m.at[1] = Date.now(); m.i = 2; SAVE(u);
+      TOAST('स्क्रीनशॉट भेज दिया। काम 1 और 2 पूरे हुए, Claim दबाओ।'); render();
     } catch (e) { TOAST('स्क्रीनशॉट नहीं जा सका। इंटरनेट और लॉगिन जाँचकर फिर कोशिश करो।'); if (b) { b.disabled = false; b.textContent = 'स्क्रीनशॉट भेजो'; } }
-  }
-  async function finish(u, b) {
-    const m = curM(G(u, cur.id)); if (!m || m.i < 2) return;
-    if (Date.now() < m.use + USE_MS) return;
-    if (m.i === 5) {
-      if (b) { b.disabled = true; b.textContent = 'जमा हो रहा है…'; }
-      const at = m.at.slice(); at[5] = Date.now();
-      try { await writeDoc(cur.id, 'done', '', JSON.stringify(at)); }
-      catch (e) { TOAST('अभी जमा नहीं हो सका। इंटरनेट और लॉगिन जाँचकर फिर कोशिश करो।'); if (b) { b.disabled = false; b.textContent = 'पूरा करो'; } return; }
-      m.at[5] = at[5]; m.i = 6; m.st = 'done'; m.end = at[5]; m.use = 0; SAVE(u); TOAST('🎉 गिफ्ट मिशन पूरा हुआ!'); render(); return;
-    }
-    m.at[m.i] = Date.now(); m.i++; m.use = 0; SAVE(u); TOAST('काम पूरा हुआ ✓'); render();
   }
 
   /* ----- History ----- */
-  const BG = { run: 'linear-gradient(135deg,#2aa8f0,#1b7fd3)', done: 'linear-gradient(135deg,#22a06b,#16805a)', fail: 'linear-gradient(135deg,#e5484d,#b4232a)' };
-  const BADGE = { run: 'चल रहा ⏳', done: 'पूरा ✓', fail: 'फेल ✗' };
   function histHTML(u, g) {
     const M = MIS[cur.id];
     const tabs = [['all', 'सब'], ['run', 'चल रहे'], ['done', 'पूरे'], ['fail', 'फेल']];
@@ -423,23 +432,13 @@
     if (!list.length) return h + '<div class="gfempty">' + (g.ms.length ? 'इस टैब में कोई मिशन नहीं।' : 'अभी कोई गिफ्ट मिशन नहीं है।') + '</div>';
     return h + list.map((x) => {
       const m = x.m, pend = pendingOf(m);
-      const coin = m.st === 'run' ? '🪙 ' + earnedOf(m) + (pend ? ' · लेने बाकी ' + pend : '') : '🪙 ' + earnedOf(m) + ' मिले' + (pend ? ' · ' + pend + ' लेने बाकी' : '');
-      return '<div class="gfhc" data-det="' + x.i + '" style="background:' + BG[m.st] + '"><div class="gfrow"><b>गिफ्ट मिशन · ' + (x.i + 1) + '</b><span class="gfbd">' + BADGE[m.st] + '</span></div><small>शुरू: ' + fmt(m.t0) + '</small><div class="gfrow" style="margin-top:6px"><small style="opacity:1;font-weight:700">' + Math.min(m.i, 6) + '/6 काम</small><small style="opacity:1;font-weight:800">' + coin + '</small></div></div>';
+      const coin = '🪙 ' + earnedOf(m) + ' मिले' + (pend ? ' · ' + pend + ' लेने बाकी' : '');
+      return '<div class="gfhc" data-det="' + x.i + '" style="background:' + BG[m.st] + '"><div class="gfrow"><b>गिफ्ट मिशन · ' + m.no + '</b><span class="gfbd">' + BADGE[m.st] + '</span></div><small>शुरू: ' + fmt(m.t0) + '</small><div class="gfrow" style="margin-top:6px"><small style="opacity:1;font-weight:700">' + Math.min(m.i, 6) + '/6 काम</small><small style="opacity:1;font-weight:800">' + coin + '</small></div></div>';
     }).join('');
   }
   function bindHist(u, g) {
     document.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { cur.tab = b.dataset.tab; render(); });
-    document.querySelectorAll('[data-det]').forEach((b) => b.onclick = () => { const i = +b.dataset.det, m = g.ms[i]; if (!m) return; if (m.st === 'run') { cur.back = cur.back.filter(() => true); go('gift'); } else go('det', { sel: i }); });
-  }
-  function detHTML(u, g) {
-    const m = g.ms[cur.sel]; if (!m) return top('गिफ्ट मिशन', '') + '<div class="gfempty">मिशन नहीं मिला।</div>';
-    const n = cur.sel + 1, bg = BG[m.st];
-    let sum = '<div class="gfsum" style="background:' + bg + '"><div class="gfrow"><b style="font-size:19px">' + (m.st === 'done' ? '6/6 काम पूरे 🎉' : m.st === 'fail' ? 'मिशन फेल ✗' : m.i + '/6 काम पूरे') + '</b><span class="gfbd">' + BADGE[m.st] + '</span></div>';
-    sum += '<div class="gfrow"><span>शुरू</span><b>' + fmt(m.t0) + '</b></div>';
-    if (m.st === 'done') sum += '<div class="gfrow"><span>खत्म</span><b>' + fmt(m.end) + '</b></div>';
-    if (m.st === 'fail') sum += '<div class="gfrow"><span>फेल हुआ</span><b>' + fmt(m.ft) + '</b></div><div class="gfrow"><span>कारण</span><b style="text-align:right">' + E(whyFail(m)) + '</b></div>';
-    sum += '<div class="gfrow"><span>Coins</span><b>🪙 ' + earnedOf(m) + ' मिले · ' + pendingOf(m) + ' लेने बाकी</b></div></div>';
-    return top('गिफ्ट मिशन · ' + n, '') + sum + listHTML(m, false);
+    document.querySelectorAll('[data-det]').forEach((b) => b.onclick = () => go('det', { sel: +b.dataset.det }));
   }
 
   /* ---------- जोड़ना ---------- */
@@ -450,7 +449,7 @@
     if (so && USER()) { e.preventDefault(); e.stopPropagation(); open('so'); }
   }, true);
   let t = null; const later = () => { clearTimeout(t); t = setTimeout(ensureHome, 150); };
-  function start() { later(); const r = $('root') || document.body; new MutationObserver(later).observe(r, { childList: true, subtree: true }); }
+  function start() { later(); const r = $('root') || document.body; new MutationObserver(later).observe(r, { childList: true, subtree: true }); setTimeout(resume, 1500); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.TTGift = { open, close };
+  window.TTGift = { open, close, resume };
 })();
