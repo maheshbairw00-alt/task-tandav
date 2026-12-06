@@ -217,12 +217,14 @@ function pUser(id) {
   <div class="grid"><div class="stat"><span>बचे Coins</span><b>${u.coins || 0}</b></div><div class="stat"><span>कुल कमाई (Coins)</span><b>${u.earned || 0}</b></div>
   <div class="stat"><span>निकाले (₹)</span><b>${u.withdrawn || 0}</b></div><div class="stat"><span>निकासी Requests</span><b>${(u.withdrawals || []).length}</b></div></div>
   ${sm !== null ? `<div class="card"><span class="tag warn">⚠ हिसाब नहीं मिलता</span><div class="m" style="margin-top:6px">लेजर का जोड़ ${sm}, पर Coins ${u.coins || 0}। निकासी Paid करने से पहले जाँचें।</div></div>` : ''}
-  <div class="row"><button class="btn ${u.blocked ? 'ok' : 'bad'}" id="blk">${u.blocked ? '🔓 अनब्लॉक करें' : '🚫 ब्लॉक करें'}</button><button class="btn soft" id="adj">🪙 Coins बदलें</button></div>
+  <div class="row"><button class="btn ${u.blocked ? 'ok' : 'bad'}" id="blk">${u.blocked ? '🔓 अनब्लॉक करें' : '🚫 ब्लॉक करें'}</button><button class="btn soft" id="adj">🪙 Coins बदलें</button><button class="btn soft" id="adjd">💎 Diamonds बदलें</button></div>
+  ${giftBlock(u)}
   ${userExtra(r)}
   <h2>🧾 Transactions (ताज़ा 30)</h2><div class="card">${led.map(l => `<div class="act"><i>${l.coins > 0 ? '🪙' : '↘️'}</i><div>${esc(l.type)} <b>${l.coins > 0 ? '+' : ''}${l.coins}</b><div class="m">${fdt(l.at)}${l.ref ? ' · ' + esc(l.ref) : ''}</div></div></div>`).join('') || '<div class="m">कोई Transaction नहीं।</div>'}</div>
   <h2>💸 निकासी</h2>${(u.withdrawals || []).map(w => `<div class="card"><div class="sp"><b>₹${w.amount}</b><span class="tag">${esc(wl(w.status))}</span></div><div class="m">${fdt(w.at)} · ${esc(w.id)}${w.payRef ? ' · Ref ' + esc(w.payRef) : ''}${w.reason ? ' · ' + esc(w.reason) : ''}</div></div>`).join('') || '<div class="card m">कोई नहीं।</div>'}`;
   $('blk').onclick = () => blockAct(id);
   $('adj').onclick = () => adjAct(id);
+  $('adjd').onclick = () => adjDia(id);
 }
 async function blockAct(id) {
   const u = uById(id).u, nb = !u.blocked;
@@ -240,6 +242,52 @@ async function adjAct(id) {
   try { await change(id, (x) => { x.coins = (x.coins || 0) + n; x.ledger.unshift({ id: uidn('TXN'), type: 'Admin Adjustment', coins: n, at: new Date().toISOString(), ref: reason.slice(0, 60) }); }, { action: 'Coins बदले', target: u.name, detail: (n > 0 ? '+' : '') + n + ' · ' + reason }); await load(); } catch (e) { alert('नहीं हुआ: ' + (e.message || e.code)); }
 }
 
+
+/* ===================== 💎 Diamonds और 🎁 Gift मिशन ===================== */
+const GF_NAME = { so: 'Super Offer', g1: 'गिफ्ट 1', g2: 'गिफ्ट 2' };
+const GF_STEPS = [['ऐप इंस्टॉल + रजिस्टर', 30], ['स्क्रीनशॉट प्रूफ', 40], ['5 मिनट ऐप चलाना', 80], ['7 घंटे बाद, 5 मिनट', 150], ['15 घंटे बाद, 5 मिनट', 200], ['35 घंटे बाद, 5 मिनट', 200]];
+const diaOf = (u, k) => k === 'so' ? (Number(u.dia) || 0) : (Number(((u.gf || {})[k] || {}).dia) || 0);
+function giftBlock(u) {
+  const gf = u.gf || {}, dl = (u.diaLog || []).slice(0, 10);
+  const box = (k) => {
+    const g = gf[k] || {}, ms = Array.isArray(g.ms) ? g.ms.slice().reverse() : [];
+    const run = ms.filter(m => m.st === 'run').length, dn = ms.filter(m => m.st === 'done').length, fl = ms.filter(m => m.st === 'fail').length;
+    const today = g.day && g.day.n ? g.day.n : 0, dayKey = new Date(Date.now() + 19800000).toISOString().slice(0, 10), tn = g.day && g.day.d === dayKey ? today : 0;
+    const mis = ms.slice(0, 15).map(m => {
+      const cl = Array.isArray(m.cl) ? m.cl : [], at = Array.isArray(m.at) ? m.at : [];
+      const got = GF_STEPS.reduce((a, t, i) => a + (cl[i] ? t[1] : 0), 0);
+      const st = m.st === 'done' ? '<span class="tag ok">पूरा ✓</span>' : m.st === 'fail' ? '<span class="tag bad">फेल ✗</span>' : '<span class="tag">चल रहा ⏳</span>';
+      const steps = GF_STEPS.map((t, i) => {
+        const done = m.st === 'done' || i < (m.i || 0);
+        return `<div class="m" style="margin-left:6px">${done ? '✅' : (m.st === 'run' && i === (m.i || 0) ? '▶️' : '⬜')} ${i + 1}. ${t[0]} · ${t[1]} 🪙${done && at[i] ? ' · ' + fdt(at[i]) : ''}${cl[i] ? ' · 🪙 जुड़े' : done ? ' · Coins बाकी' : ''}</div>`;
+      }).join('');
+      const why = m.st === 'fail' ? `<div class="m" style="color:var(--bad)">फेल: काम ${(m.fi >= 0 ? m.fi + 1 : '?')} पर${m.ft ? ' · ' + fdt(m.ft) : ''} (Claim के 30 मिनट में ऐप 5 मिनट नहीं चलाया)</div>` : '';
+      const usn = m.st === 'run' && m.use ? `<div class="m">⏱ Claim दबाया: ${fdt(m.use)} (30 मिनट की खिड़की)</div>` : '';
+      return `<div class="card" style="margin:8px 0 0"><div class="sp"><b>मिशन ${esc(m.no)}</b>${st}</div><div class="m">शुरू ${m.t0 ? fdt(m.t0) : '-'} · ${Math.min(m.i || 0, 6)}/6 काम · कमाए ${got} 🪙</div>${steps}${why}${usn}</div>`;
+    }).join('');
+    return `<div class="card"><div class="sp"><b>${GF_NAME[k]}</b><span class="tag">💎 ${diaOf(u, k)}</span></div>
+    <div class="m">कुल खोले ${g.cnt || ms.length} · आज खोले ${tn}/5 · चल रहे ${run} · पूरे ${dn} · फेल ${fl}</div>${mis || '<div class="m" style="margin-top:6px">अभी कोई मिशन नहीं।</div>'}</div>`;
+  };
+  return `<h2>🎁 Gift / Super Offer मिशन</h2>${['so', 'g1', 'g2'].map(box).join('')}
+  <div class="card"><b>💎 हाल का हिसाब (Play Game वाले 💎)</b>${dl.map(d => `<div class="kv"><span>${esc(d.type)}<div class="m">${fdt(d.at)}${d.ref ? ' · ' + esc(d.ref) : ''}</div></span><b>${d.dia > 0 ? '+' : ''}${d.dia}</b></div>`).join('') || '<div class="m">कुछ नहीं।</div>'}</div>`;
+}
+async function adjDia(id) {
+  const u = uById(id).u;
+  const c = (prompt('किसके 💎 बदलने हैं? नंबर लिखो:\n1 = Play Game 💎 (Super Offer में लगते हैं) · अभी ' + diaOf(u, 'so') + '\n2 = गिफ्ट 1 के 💎 · अभी ' + diaOf(u, 'g1') + '\n3 = गिफ्ट 2 के 💎 · अभी ' + diaOf(u, 'g2')) || '').trim();
+  const k = { '1': 'so', '2': 'g1', '3': 'g2' }[c]; if (!k) return alert('1, 2 या 3 लिखो।');
+  const n = parseInt(prompt('कितने 💎 जोड़ने हैं? (घटाने के लिए माइनस, जैसे -10). अभी ' + GF_NAME[k] + ': ' + diaOf(u, k)) || '', 10);
+  if (!n || Math.abs(n) > 1000) return alert('सही संख्या लिखें (1 से 1000)।');
+  if (diaOf(u, k) + n < 0) return alert('💎 0 से नीचे नहीं जा सकते।');
+  const reason = (prompt('कारण (ज़रूरी):') || '').trim(); if (reason.length < 3) return alert('कारण ज़रूरी है।');
+  if (!confirm(u.name + ' के ' + GF_NAME[k] + ' वाले 💎 ' + (n > 0 ? '+' : '') + n + ' करें?\nकारण: ' + reason)) return;
+  try {
+    await change(id, (x) => {
+      if (k === 'so') { x.dia = (Number(x.dia) || 0) + n; if (!x.diaLog) x.diaLog = []; x.diaLog.unshift({ id: uidn('DM'), type: 'Admin Adjustment', dia: n, at: new Date().toISOString(), ref: reason.slice(0, 60) }); }
+      else { if (!x.gf || typeof x.gf !== 'object') x.gf = {}; if (!x.gf[k] || typeof x.gf[k] !== 'object') x.gf[k] = {}; x.gf[k].dia = (Number(x.gf[k].dia) || 0) + n; }
+    }, { action: '💎 बदले', target: u.name, detail: GF_NAME[k] + ' ' + (n > 0 ? '+' : '') + n + ' · ' + reason });
+    await load();
+  } catch (e) { alert('नहीं हुआ: ' + (e.message || e.code)); }
+}
 
 /* ===================== खोज (Search) ===================== */
 let findQ = '', prevHash = '#home';
