@@ -180,7 +180,7 @@ function nextAds(go){let P=null;try{P=window.parent&&window.parent!==window&&win
   if(!P){go();return}
   let done=false;const once=()=>{if(!done){done=true;go()}};
   try{P().then(once,once)}catch(e){once()}
-  setTimeout(once,150000)}
+  /* विज्ञापन चले बिना आगे नहीं: 150 सेकंड वाली जबरन छूट हटाई */}
 function win(){
   const{bonus,stars}=GAME.result();addScore(bonus);st.done=true;
   const old=S.scores[level]||0,gain=earned(),score=st.score,record=gain>old;

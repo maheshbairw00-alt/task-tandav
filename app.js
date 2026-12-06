@@ -128,11 +128,44 @@ function openMasti(g) {
 const MASTI_MAX = 200, MASTI_COIN = 1;
 /* गेम किसी लेवल को पहली बार पूरा करे तो यही फ़ंक्शन चलता है: हर (गेम, लेवल) पर सिर्फ़ एक बार MASTI_COIN Coin जुड़ता है */
 /* गेम में हर लेवल के बाद 3 विज्ञापन (Interstitial, इनाम से जुड़े नहीं)। Admin में 'gads' बंद हो तो कुछ नहीं चलता। */
+/* विज्ञापन ज़रूरी है: चला तो true। न चला तो काली स्क्रीन पर "पुनः प्रयास करें" आती है और आगे का पेज तब तक नहीं खुलता।
+   onExit हो तो "बाहर निकलें" बटन भी दिखता है (यूज़र फँसे नहीं), तब false लौटता है। वेब पर (जहाँ Ad चल ही नहीं सकता) सीधे true */
+let mustAdP = null;
+function mustAd(what, onExit) {
+  const A0 = window.TTAds; if (!A0 || !A0.available()) return Promise.resolve(true);
+  if (mustAdP) return mustAdP;
+  mustAdP = new Promise((resolve) => {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.93);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:inherit';
+    ov.innerHTML = '<div style="max-width:320px"><div style="font-size:42px">📺</div><div id="maMsg" style="font-weight:800;font-size:17px;margin:10px 0 6px">' + what + '</div><div id="maSub" style="font-size:13px;opacity:.85;margin-bottom:16px">विज्ञापन लोड हो रहा है…</div><button id="maRetry" style="display:none;width:100%;padding:13px;border:0;border-radius:12px;background:#ffcc33;color:#222;font-weight:800;font-size:16px">पुनः प्रयास करें</button><button id="maExit" style="display:none;width:100%;margin-top:10px;padding:11px;border:0;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font-size:14px">बाहर निकलें</button></div>';
+    document.body.appendChild(ov);
+    const q = (i) => ov.querySelector('#' + i);
+    const finish = (v) => { try { ov.remove(); } catch (e) {} mustAdP = null; resolve(v); };
+    const attempt = async () => {
+      q('maRetry').style.display = 'none'; q('maSub').textContent = 'विज्ञापन लोड हो रहा है…';
+      let ok = false;
+      try {
+        ok = await Promise.race([window.TTAds.showInterstitial(), new Promise((r) => setTimeout(() => r(false), 45000))]);
+      } catch (e) { ok = false; }
+      if (ok) return finish(true);
+      q('maSub').textContent = 'विज्ञापन नहीं चला। इंटरनेट जाँचकर फिर कोशिश करें।';
+      q('maRetry').style.display = 'block'; if (onExit) q('maExit').style.display = 'block';
+    };
+    q('maRetry').onclick = attempt;
+    q('maExit').onclick = () => { try { onExit && onExit(); } catch (e) {} finish(false); };
+    attempt();
+  });
+  return mustAdP;
+}
+/* गेम में हर लेवल के बाद 3 विज्ञापन (Interstitial)। Admin में 'gads' बंद हो तो कुछ नहीं।
+   विज्ञापन न चले तो अगला लेवल नहीं खुलता: "पुनः प्रयास करें" आता है। बाहर निकलने पर खेल बंद हो जाता है और आगे कुछ नहीं चलता। */
 async function mastiAds() {
   if (!feat('gads')) return;
   const A = window.TTAds; if (!A || !A.available()) return;
+  const leave = () => { try { const w = document.getElementById('mgFrame'); if (w) { const f = w.querySelector('iframe'); if (f) f.src = 'about:blank'; w.remove(); } } catch (e) {} };
   for (let i = 1; i <= 3; i++) {
-    try { toast('विज्ञापन ' + i + '/3'); await A.showInterstitial(); } catch (e) {}
+    toast('विज्ञापन ' + i + '/3');
+    if (!(await mustAd('अगला लेवल खोलने के लिए विज्ञापन देखें (' + i + '/3)', leave))) return new Promise(() => {});
   }
 }
 function mastiCoin(gid, lv) {

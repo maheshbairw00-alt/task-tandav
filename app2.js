@@ -556,7 +556,8 @@ function pageAd(key) {
   adLastKey = key;
   if (!changed || !feat('ad_page')) return;
   adCount++;
-  if (adCount % AD_EVERY === 0 && window.TTAds && window.TTAds.available()) window.TTAds.showInterstitial();
+  /* विज्ञापन न चले तो अगला पेज काली स्क्रीन के पीछे रुका रहता है, "पुनः प्रयास करें" से ही खुलता है */
+  if (adCount % AD_EVERY === 0 && window.TTAds && window.TTAds.available()) mustAd('आगे बढ़ने के लिए विज्ञापन देखें', () => { try { go('home'); } catch (e) {} });
 }
 (function () {
   const q1 = qzScreen, r1 = rdScreen, vq = viewQuiz, vr = viewReading;
