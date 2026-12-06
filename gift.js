@@ -7,6 +7,7 @@
    - काम 3 से 6: खुलने पर Claim आता है; दबाते ही 30 मिनट का टाइमर; इसमें ऐप 5 मिनट चलाकर लौटो, तब काम पूरा और Coins जुड़ते हैं। नहीं तो मिशन फेल।
    - काम 4, 5, 6 काम 3 पूरा होने से 7, 15, 35 घंटे (कुल गिनती) बाद खुलते हैं।
    - स्क्रीनशॉट और पूरे हुए मिशन की सूचना Firestore की `giftClaims` में जाती है।
+   💎 (Play Game वाले, गिफ्ट 1, गिफ्ट 2) का असली हिसाब सर्वर (Worker `/dia`) पर है; फ़ोन में सिर्फ़ उसकी कॉपी दिखती है।
    index.html में app2.js के बाद लोड होनी चाहिए। बंद करना हो तो index.html से इसकी लाइन हटा दें। */
 (function () {
   'use strict';
@@ -207,7 +208,7 @@
   function close() { clearInterval(tick); tick = null; const p = $('gfPage'); if (p) p.remove(); const b = $('gfBusy'); if (b) b.remove(); cur = null; busy = false; round = null; ensureHome(); }
   function open(id) {
     const u = USER(); if (!u) return TOAST('पहले लॉगिन करें।');
-    addCss(); state(u, id);
+    addCss(); state(u, id); dSync();
     cur = { id, view: MIS[id].game ? 'game' : 'unlock', back: [], tab: 'all', sel: -1 };
     render();
   }
@@ -267,9 +268,14 @@
     return top(M.n, right) + bar + '<div class="gfh">सही नंबर चुनो</div><div class="gfopts">' + r.nums.map((n, i) => '<button class="gfo" data-n="' + n + '" style="background:' + OPT_BG[i] + '">' + n + '</button>').join('') + '</div><div class="gfhint" id="gfHint">' + hint + '</div><div class="gfnote">सही नंबर दबाओ। हर सही जवाब के बाद विज्ञापन चलेगा, खत्म होने पर 1 डायमंड मिलेगा।</div>' + doneCard(g);
   }
   function bindGame(u, g) {
-    if ($('gfOpen')) $('gfOpen').onclick = () => {
-      const g2 = G(u, cur.id); if (g2.dia < NEED || leftToday(g2) <= 0) return;
-      g2.dia -= NEED; const k = startM(g2); SAVE(u); round = null; go('det', { sel: k });
+    if ($('gfOpen')) $('gfOpen').onclick = async () => {
+      const g2 = G(u, cur.id); if (g2.dia < NEED || leftToday(g2) <= 0 || spending) return;
+      const id = cur.id; spending = true; $('gfOpen').disabled = true;
+      const ok = await dSpend(id); spending = false;
+      if (!ok || !cur || cur.id !== id) { if (cur) render(); return; }
+      const uu = USER(); if (!uu) return;
+      const gg = G(uu, id); if (leftToday(gg) <= 0) { if (cur) render(); return; }
+      const k = startM(gg); SAVE(uu); round = null; go('det', { sel: k });
     };
     document.querySelectorAll('.gfo').forEach((b) => b.onclick = async () => {
       if (busy) return;
@@ -279,7 +285,7 @@
       const ok = await showAd('अगले सवाल से पहले विज्ञापन');
       if (!cur) { busy = false; return; }
       if (!ok) { busy = false; TOAST('विज्ञापन नहीं आया, 💎 नहीं मिला। फिर कोशिश करो।'); return; }
-      const uu = USER(), gg = G(uu, cur.id); if (gg.dia < NEED) gg.dia++; SAVE(uu);
+      const uu = USER(), gg = G(uu, cur.id); if (gg.dia < NEED) { gg.dia++; dEnq(cur.id); } SAVE(uu);
       round = null; busy = false; render();
     });
   }
@@ -307,11 +313,15 @@
   }
   function bindSo(u, g) {
     const b = $('gfUnlock'); if (!b) return;
-    b.onclick = () => {
-      const so = G(u, 'so'); if (leftToday(so) <= 0 || soBal(u) < SO_FEE) return;
-      u.dia = soBal(u) - SO_FEE;
-      try { if (!u.diaLog) u.diaLog = []; u.diaLog.unshift({ id: uid('DM'), type: 'Offer Fee', dia: -SO_FEE, at: new Date().toISOString(), ref: 'so' }); } catch (e) {}
-      const k = startM(so); SAVE(u); go('det', { sel: k });
+    b.onclick = async () => {
+      const so = G(u, 'so'); if (leftToday(so) <= 0 || soBal(u) < SO_FEE || spending) return;
+      spending = true; b.disabled = true;
+      const ok = await dSpend('so'); spending = false;
+      if (!ok || !cur) { if (cur) render(); return; }
+      const uu = USER(); if (!uu) return;
+      const s2 = G(uu, 'so'); if (leftToday(s2) <= 0) { if (cur) render(); return; }
+      try { if (!uu.diaLog) uu.diaLog = []; uu.diaLog.unshift({ id: uid('DM'), type: 'Offer Fee', dia: -SO_FEE, at: new Date().toISOString(), ref: 'so' }); } catch (e) {}
+      const k = startM(s2); SAVE(uu); go('det', { sel: k });
     };
   }
 
@@ -441,6 +451,74 @@
     document.querySelectorAll('[data-det]').forEach((b) => b.onclick = () => go('det', { sel: +b.dataset.det }));
   }
 
+  /* ---------- 💎 सर्वर से (Worker `/dia`) ----------
+     असली हिसाब सर्वर के `diamonds/{uid}` में है। फ़ोन में सिर्फ़ उसकी कॉपी (u.dia, u.gf.g1.dia, u.gf.g2.dia) दिखती है:
+     कमाई पहले फ़ोन पर दिखती है और कतार से सर्वर जाती है; खर्च (28 / 40) सर्वर से पूछे बिना नहीं होता।
+     सर्वर जो माने वही असली, उसी से फ़ोन की गिनती सुधरती है। */
+  const DT = { so: 'p', g1: 'g1', g2: 'g2' };               // मिशन का नाम → सर्वर का 💎 खाना
+  const DQ = 'tt_dq';
+  let spending = false, dBusy = false, dNote = 0; const dSid = {};
+  const dqGet = () => { try { return JSON.parse(localStorage.getItem(DQ) || '[]'); } catch (e) { return []; } };
+  const dqSet = (q) => { try { localStorage.setItem(DQ, JSON.stringify(q.slice(-100))); } catch (e) {} };
+  const did = () => 'D' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const dPend = (t) => { const f = fuid(); return dqGet().filter((e) => e.uid === f && e.t === t).length; };
+  const dCall = (body) => { if (typeof srvCall !== 'function') return Promise.reject(new Error('srv')); return srvCall('/dia', body); };
+  function dApply(u, j) {
+    if (!u || !j || typeof j.p !== 'number' || typeof j.g1 !== 'number' || typeof j.g2 !== 'number') return false;
+    u.dia = j.p + dPend('p'); G(u, 'g1').dia = j.g1 + dPend('g1'); G(u, 'g2').dia = j.g2 + dPend('g2');
+    return true;
+  }
+  function dRefresh() { if (cur) render(); else ensureHome(); }
+  async function dSync() {                                   // सर्वर से असली गिनती खींचना (Admin के बदलाव भी यहीं से आते हैं)
+    const f = fuid(); if (!f || dBusy || spending) return;
+    try {
+      const j = await dCall({ op: 'get' }); const u = USER();
+      if (u && fuid() === f && dApply(u, j)) { SAVE(u); dRefresh(); }
+    } catch (e) {}
+  }
+  function dEnq(id) {                                        // एक 💎 की कमाई कतार में
+    const f = fuid(); if (!f) return; const t = DT[id]; if (!t) return;
+    const q = dqGet(); q.push({ id: did(), uid: f, t }); dqSet(q); setTimeout(dFlush, 600);
+  }
+  async function dFlush() {
+    if (dBusy) return; const f = fuid(); if (!f) return;
+    dBusy = true; let moved = false;
+    try {
+      for (;;) {
+        const e = dqGet().find((x) => x.uid === f); if (!e) break;
+        let j; try { j = await dCall({ op: 'earn', t: e.t, id: e.id }); } catch (x) { setTimeout(dFlush, 30000); break; }     // नेट की दिक्कत: कतार बनी रहेगी
+        if (!j || typeof j.p !== 'number') { setTimeout(dFlush, 8000); break; }                                              // सर्वर व्यस्त
+        dqSet(dqGet().filter((x) => x.id !== e.id)); moved = true;
+        const u = USER(); if (u && dApply(u, j)) SAVE(u);
+        if (j.ok === false && Date.now() - dNote > 5000) { dNote = Date.now(); TOAST(j.why === 'fast' ? 'बहुत तेज़ी से 💎 आ रहे हैं। सर्वर ने कुछ नहीं माने।' : j.why === 'limit' ? 'आज की 💎 की सीमा पूरी हो गई।' : 'सर्वर ने कुछ 💎 नहीं माने। असली गिनती दिख रही है।'); }
+      }
+    } finally { dBusy = false; }
+    if (moved) dRefresh();
+  }
+  async function dSpend(id) {                                // 💎 खर्च: सर्वर की हाँ के बाद ही true
+    const t = DT[id], f = fuid();
+    if (!t || !f) { TOAST('पहले लॉगिन करें।'); return false; }
+    await dFlush();
+    if (!dSid[t]) dSid[t] = did();
+    let j; try { j = await dCall({ op: 'spend', t, id: dSid[t] }); } catch (e) { TOAST('इंटरनेट या सर्वर की दिक्कत। थोड़ी देर बाद फिर कोशिश करो।'); return false; }
+    if (!j || typeof j.p !== 'number') { TOAST('सर्वर व्यस्त है। थोड़ी देर बाद फिर कोशिश करो।'); return false; }
+    dSid[t] = null;
+    const u = USER(); if (u && dApply(u, j)) SAVE(u);
+    if (!j.ok) { TOAST(j.why === 'low' ? 'सर्वर पर 💎 कम हैं।' : 'अभी नहीं हो पाया, फिर कोशिश करो।'); return false; }
+    return true;
+  }
+  /* Play Game का 💎: पुराना gmCredit (app2.js) फ़ोन में सीधे जोड़ता था; अब कतार से सर्वर के पास जाता है */
+  window.gmCredit = function (g) {
+    const u = diaUser(), gm = u.games.find((x) => x.id === g.id);
+    if (gm && !gm.credited) {
+      gm.credited = true; u.dia = (Number(u.dia) || 0) + 1;
+      try { u.diaLog.unshift({ id: uid('DM'), type: 'Game Reward', dia: 1, at: new Date().toISOString(), ref: g.id }); } catch (e) {}
+      api.saveUser(u); dEnq('so'); g.credited = true; TOAST('+1 💎 मिला');
+    }
+    if (typeof gmPlay !== 'undefined' && gmPlay === g && typeof gmResult === 'function') gmResult();
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { setTimeout(dFlush, 1200); setTimeout(dSync, 2500); } });
+
   /* ---------- जोड़ना ---------- */
   document.addEventListener('click', (e) => {
     const s = e.target.closest && e.target.closest('[data-gf]');
@@ -449,7 +527,7 @@
     if (so && USER()) { e.preventDefault(); e.stopPropagation(); open('so'); }
   }, true);
   let t = null; const later = () => { clearTimeout(t); t = setTimeout(ensureHome, 150); };
-  function start() { later(); const r = $('root') || document.body; new MutationObserver(later).observe(r, { childList: true, subtree: true }); setTimeout(resume, 1500); }
+  function start() { later(); const r = $('root') || document.body; new MutationObserver(later).observe(r, { childList: true, subtree: true }); setTimeout(resume, 1500); setTimeout(dFlush, 3000); setTimeout(dSync, 5000); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.TTGift = { open, close, resume };
 })();

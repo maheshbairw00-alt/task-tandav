@@ -99,6 +99,7 @@ const uidn = (p) => p + Date.now().toString(36).toUpperCase() + Math.floor(Math.
 const fdt = (s) => { try { return new Date(s).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return s || ''; } };
 const today = () => new Date().toISOString().slice(0, 10);
 const inr = (n) => '₹' + (Math.round(n * 100) / 100).toLocaleString('en-IN');
+let dmDocs = {}, dmErr = '';
 let db, rows = [], logs = [], notes = [], cfg = {}, tcfg = { items: [], disabled: [] }, me = null, wdFilter = 'open', prFilter = 'pending', userQ = '', userF = 'all', rFrom = '', rTo = '';
 firebase.initializeApp(FB_CONFIG); db = firebase.firestore();
 const isAdmin = (u) => u && u.email && ADMINS.includes(u.email.toLowerCase());
@@ -131,6 +132,9 @@ async function load() {
       u._wdBad = claimed > real;
       rows.push({ id: d.id, u: u, ts: x.ts, top: x }); } catch (e) {} });
   } catch (e) { $('view').innerHTML = '<div class="card err">डेटा नहीं मिला: ' + esc(e.code || e.message) + '<br>Firestore Rules में Admin वाला हिस्सा लगा है?</div>'; return; }
+  /* 💎 का असली हिसाब सर्वर के `diamonds/{uid}` में है। उसे यूज़र पर चढ़ा दो, ताकि पूरा पैनल वही दिखाए */
+  dmDocs = {}; try { const s = await db.collection('diamonds').get(); s.forEach(d => { dmDocs[d.id] = d.data(); }); } catch (e) { dmErr = e.code || e.message; }
+  rows.forEach(r => { const d = dmDocs[r.id]; r.u._dm = !!d; if (d) { r.u.dia = Number(d.p) || 0; if (!r.u.gf || typeof r.u.gf !== 'object') r.u.gf = {}; ['g1', 'g2'].forEach(k => { if (!r.u.gf[k] || typeof r.u.gf[k] !== 'object') r.u.gf[k] = {}; r.u.gf[k].dia = Number(d[k]) || 0; }); } });
   logs = [];
   try { const s = await db.collection('adminLogs').orderBy('at', 'desc').limit(200).get(); s.forEach(d => logs.push(d.data())); } catch (e) { /* Rules में adminLogs अभी न हो तो छोड़ दो */ }
   notes = []; try { const s = await db.collection('notifications').orderBy('at', 'desc').limit(30).get(); s.forEach(d => notes.push(Object.assign({ _id: d.id }, d.data()))); } catch (e) {}
@@ -269,7 +273,7 @@ function giftBlock(u) {
     return `<div class="card"><div class="sp"><b>${GF_NAME[k]}</b><span class="tag">💎 ${diaOf(u, k)}</span></div>
     <div class="m">कुल खोले ${g.cnt || ms.length} · आज खोले ${tn}/5 · चल रहे ${run} · पूरे ${dn} · फेल ${fl}</div>${mis || '<div class="m" style="margin-top:6px">अभी कोई मिशन नहीं।</div>'}</div>`;
   };
-  return `<h2>🎁 Gift / Super Offer मिशन</h2>${['so', 'g1', 'g2'].map(box).join('')}
+  return `<h2>🎁 Gift / Super Offer मिशन</h2>${dmErr ? `<div class="card err">💎 का सर्वर वाला हिस्सा पढ़ नहीं पाए (${esc(dmErr)}). Firebase Rules में diamonds वाला हिस्सा लगाओ।</div>` : (u._dm ? '' : '<div class="card m">इस यूज़र का 💎 सर्वर पर अभी नहीं बना (फ़ोन की कॉपी दिख रही है)। ऐप खुलने या 💎 बदलने पर बन जाएगा।</div>')}${['so', 'g1', 'g2'].map(box).join('')}
   <div class="card"><b>💎 हाल का हिसाब (Play Game वाले 💎)</b>${dl.map(d => `<div class="kv"><span>${esc(d.type)}<div class="m">${fdt(d.at)}${d.ref ? ' · ' + esc(d.ref) : ''}</div></span><b>${d.dia > 0 ? '+' : ''}${d.dia}</b></div>`).join('') || '<div class="m">कुछ नहीं।</div>'}</div>`;
 }
 const hiNum = (t) => String(t || '').replace(/[०-९]/g, (c) => '०१२३४५६७८९'.indexOf(c)).replace(/[^0-9]/g, '');
@@ -293,12 +297,18 @@ function diaSheet(id, k) {
     if (reason.length < 3) return err('कारण लिखो।');
     $('sheet').classList.add('hide');
     try {
-      await change(id, (x) => {
-        if (k === 'so') { x.dia = (Number(x.dia) || 0) + n; if (!x.diaLog) x.diaLog = []; x.diaLog.unshift({ id: uidn('DM'), type: 'Admin Adjustment', dia: n, at: new Date().toISOString(), ref: reason.slice(0, 60) }); }
-        else { if (!x.gf || typeof x.gf !== 'object') x.gf = {}; if (!x.gf[k] || typeof x.gf[k] !== 'object') x.gf[k] = {}; x.gf[k].dia = (Number(x.gf[k].dia) || 0) + n; }
-      }, { action: '💎 बदले', target: u.name, detail: GF_NAME[k] + ' ' + (n > 0 ? '+' : '') + n + ' · ' + reason });
+      const f = k === 'so' ? 'p' : k, ref = db.collection('diamonds').doc(id), cap = (x, mx) => Math.max(0, Math.min(mx, Math.floor(Number(x) || 0)));
+      await db.runTransaction(async (t) => {
+        const sn = await t.get(ref);
+        if (sn.exists) { const cur = Number(sn.data()[f]) || 0; if (cur + n < 0) throw new Error('💎 0 से नीचे नहीं जा सकते'); t.update(ref, { [f]: cur + n }); }
+        else {      // पहली बार: फ़ोन की पुरानी कॉपी से शुरू (सर्वर भी यही करता है), फिर बदलाव
+          const base = { p: cap(u.dia, 500), g1: cap(u.gf && u.gf.g1 && u.gf.g1.dia, 40), g2: cap(u.gf && u.gf.g2 && u.gf.g2.dia, 40), s: '' };
+          if (base[f] + n < 0) throw new Error('💎 0 से नीचे नहीं जा सकते'); base[f] += n; t.set(ref, base);
+        }
+      });
+      await logA('💎 बदले', u.name, GF_NAME[k] + ' ' + (n > 0 ? '+' : '') + n + ' · ' + reason);
       await load();
-    } catch (e) { alert('नहीं हुआ: ' + (e.message || e.code)); }
+    } catch (e) { alert('नहीं हुआ: ' + (e.message || e.code) + (/permission/i.test(e.code || e.message || '') ? '\nFirebase Rules में diamonds वाला हिस्सा लगाया?' : '')); }
   };
   $('dAdd').onclick = () => go(1); $('dSub').onclick = () => go(-1);
 }
