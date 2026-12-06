@@ -217,14 +217,15 @@ function pUser(id) {
   <div class="grid"><div class="stat"><span>बचे Coins</span><b>${u.coins || 0}</b></div><div class="stat"><span>कुल कमाई (Coins)</span><b>${u.earned || 0}</b></div>
   <div class="stat"><span>निकाले (₹)</span><b>${u.withdrawn || 0}</b></div><div class="stat"><span>निकासी Requests</span><b>${(u.withdrawals || []).length}</b></div></div>
   ${sm !== null ? `<div class="card"><span class="tag warn">⚠ हिसाब नहीं मिलता</span><div class="m" style="margin-top:6px">लेजर का जोड़ ${sm}, पर Coins ${u.coins || 0}। निकासी Paid करने से पहले जाँचें।</div></div>` : ''}
-  <div class="row"><button class="btn ${u.blocked ? 'ok' : 'bad'}" id="blk">${u.blocked ? '🔓 अनब्लॉक करें' : '🚫 ब्लॉक करें'}</button><button class="btn soft" id="adj">🪙 Coins बदलें</button><button class="btn soft" id="adjd">💎 Diamonds बदलें</button></div>
+  <div class="row"><button class="btn ${u.blocked ? 'ok' : 'bad'}" id="blk">${u.blocked ? '🔓 अनब्लॉक करें' : '🚫 ब्लॉक करें'}</button><button class="btn soft" id="adj">🪙 Coins बदलें</button></div>
+  <div class="row"><button class="btn soft" data-dk="so">💎 Play Game<br><small>(Super Offer) ${diaOf(u, 'so')}</small></button><button class="btn soft" data-dk="g1">💎 गिफ्ट 1<br><small>${diaOf(u, 'g1')}</small></button><button class="btn soft" data-dk="g2">💎 गिफ्ट 2<br><small>${diaOf(u, 'g2')}</small></button></div>
   ${giftBlock(u)}
   ${userExtra(r)}
   <h2>🧾 Transactions (ताज़ा 30)</h2><div class="card">${led.map(l => `<div class="act"><i>${l.coins > 0 ? '🪙' : '↘️'}</i><div>${esc(l.type)} <b>${l.coins > 0 ? '+' : ''}${l.coins}</b><div class="m">${fdt(l.at)}${l.ref ? ' · ' + esc(l.ref) : ''}</div></div></div>`).join('') || '<div class="m">कोई Transaction नहीं।</div>'}</div>
   <h2>💸 निकासी</h2>${(u.withdrawals || []).map(w => `<div class="card"><div class="sp"><b>₹${w.amount}</b><span class="tag">${esc(wl(w.status))}</span></div><div class="m">${fdt(w.at)} · ${esc(w.id)}${w.payRef ? ' · Ref ' + esc(w.payRef) : ''}${w.reason ? ' · ' + esc(w.reason) : ''}</div></div>`).join('') || '<div class="card m">कोई नहीं।</div>'}`;
   $('blk').onclick = () => blockAct(id);
   $('adj').onclick = () => adjAct(id);
-  $('adjd').onclick = () => adjDia(id);
+  document.querySelectorAll('[data-dk]').forEach(b => b.onclick = () => diaSheet(id, b.dataset.dk));
 }
 async function blockAct(id) {
   const u = uById(id).u, nb = !u.blocked;
@@ -271,22 +272,35 @@ function giftBlock(u) {
   return `<h2>🎁 Gift / Super Offer मिशन</h2>${['so', 'g1', 'g2'].map(box).join('')}
   <div class="card"><b>💎 हाल का हिसाब (Play Game वाले 💎)</b>${dl.map(d => `<div class="kv"><span>${esc(d.type)}<div class="m">${fdt(d.at)}${d.ref ? ' · ' + esc(d.ref) : ''}</div></span><b>${d.dia > 0 ? '+' : ''}${d.dia}</b></div>`).join('') || '<div class="m">कुछ नहीं।</div>'}</div>`;
 }
-async function adjDia(id) {
+const hiNum = (t) => String(t || '').replace(/[०-९]/g, (c) => '०१२३४५६७८९'.indexOf(c)).replace(/[^0-9]/g, '');
+function diaSheet(id, k) {
   const u = uById(id).u;
-  const c = (prompt('किसके 💎 बदलने हैं? नंबर लिखो:\n1 = Play Game 💎 (Super Offer में लगते हैं) · अभी ' + diaOf(u, 'so') + '\n2 = गिफ्ट 1 के 💎 · अभी ' + diaOf(u, 'g1') + '\n3 = गिफ्ट 2 के 💎 · अभी ' + diaOf(u, 'g2')) || '').trim();
-  const k = { '1': 'so', '2': 'g1', '3': 'g2' }[c]; if (!k) return alert('1, 2 या 3 लिखो।');
-  const n = parseInt(prompt('कितने 💎 जोड़ने हैं? (घटाने के लिए माइनस, जैसे -10). अभी ' + GF_NAME[k] + ': ' + diaOf(u, k)) || '', 10);
-  if (!n || Math.abs(n) > 1000) return alert('सही संख्या लिखें (1 से 1000)।');
-  if (diaOf(u, k) + n < 0) return alert('💎 0 से नीचे नहीं जा सकते।');
-  const reason = (prompt('कारण (ज़रूरी):') || '').trim(); if (reason.length < 3) return alert('कारण ज़रूरी है।');
-  if (!confirm(u.name + ' के ' + GF_NAME[k] + ' वाले 💎 ' + (n > 0 ? '+' : '') + n + ' करें?\nकारण: ' + reason)) return;
-  try {
-    await change(id, (x) => {
-      if (k === 'so') { x.dia = (Number(x.dia) || 0) + n; if (!x.diaLog) x.diaLog = []; x.diaLog.unshift({ id: uidn('DM'), type: 'Admin Adjustment', dia: n, at: new Date().toISOString(), ref: reason.slice(0, 60) }); }
-      else { if (!x.gf || typeof x.gf !== 'object') x.gf = {}; if (!x.gf[k] || typeof x.gf[k] !== 'object') x.gf[k] = {}; x.gf[k].dia = (Number(x.gf[k].dia) || 0) + n; }
-    }, { action: '💎 बदले', target: u.name, detail: GF_NAME[k] + ' ' + (n > 0 ? '+' : '') + n + ' · ' + reason });
-    await load();
-  } catch (e) { alert('नहीं हुआ: ' + (e.message || e.code)); }
+  $('sheetBody').innerHTML = `<h3 style="margin-top:0">💎 ${GF_NAME[k]}${k === 'so' ? ' (Play Game वाले 💎)' : ''}</h3>
+  <div class="m">${esc(u.name)} · अभी 💎 <b>${diaOf(u, k)}</b></div>
+  <div class="chips" style="margin-top:8px">${[10, 28, 40, 100].map(n => `<button class="chip" data-q="${n}">${n}</button>`).join('')}</div>
+  <input type="text" id="dN" placeholder="कितने 💎" inputmode="numeric" style="margin:8px 0">
+  <input type="text" id="dR" placeholder="कारण" value="टेस्टिंग" style="margin-bottom:8px">
+  <div class="err" id="dErr"></div>
+  <div class="row"><button class="btn ok" id="dAdd">➕ जोड़ें</button><button class="btn bad" id="dSub">➖ घटाएँ</button><button class="btn soft" id="dNo">रद्द</button></div>`;
+  $('sheet').classList.remove('hide');
+  document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { $('dN').value = b.dataset.q; });
+  $('dNo').onclick = () => $('sheet').classList.add('hide');
+  const go = async (sign) => {
+    const n = parseInt(hiNum($('dN').value), 10) * sign, reason = ($('dR').value || '').trim(), err = (m) => { $('dErr').textContent = m; };
+    if (!n) return err('कितने 💎, संख्या लिखो।');
+    if (Math.abs(n) > 1000) return err('एक बार में 1000 तक।');
+    if (diaOf(uById(id).u, k) + n < 0) return err('💎 0 से नीचे नहीं जा सकते।');
+    if (reason.length < 3) return err('कारण लिखो।');
+    $('sheet').classList.add('hide');
+    try {
+      await change(id, (x) => {
+        if (k === 'so') { x.dia = (Number(x.dia) || 0) + n; if (!x.diaLog) x.diaLog = []; x.diaLog.unshift({ id: uidn('DM'), type: 'Admin Adjustment', dia: n, at: new Date().toISOString(), ref: reason.slice(0, 60) }); }
+        else { if (!x.gf || typeof x.gf !== 'object') x.gf = {}; if (!x.gf[k] || typeof x.gf[k] !== 'object') x.gf[k] = {}; x.gf[k].dia = (Number(x.gf[k].dia) || 0) + n; }
+      }, { action: '💎 बदले', target: u.name, detail: GF_NAME[k] + ' ' + (n > 0 ? '+' : '') + n + ' · ' + reason });
+      await load();
+    } catch (e) { alert('नहीं हुआ: ' + (e.message || e.code)); }
+  };
+  $('dAdd').onclick = () => go(1); $('dSub').onclick = () => go(-1);
 }
 
 /* ===================== खोज (Search) ===================== */
