@@ -48,31 +48,10 @@ const api = {
     if (o.code !== code) return { ok: false, msg: 'Verification Failed: गलत OTP।' };
     LS.del('otp_' + mobile); return { ok: true };
   },
-  register(d) {
-    if (this.users()[d.mobile]) return { ok: false, msg: 'यह मोबाइल नंबर पहले से रजिस्टर्ड है।' };
-    const uname = d.username.toLowerCase();
-    if (Object.values(this.users()).some(u => u.username.toLowerCase() === uname)) return { ok: false, msg: 'यह Username पहले से लिया जा चुका है।' };
-    const u = { id: 'TT' + Math.floor(1e6 + Math.random() * 9e6), name: d.name, username: d.username, mobile: d.mobile,
-      pass: btoa(unescape(encodeURIComponent(d.password))), /* DEMO ONLY: असली ऐप में सर्वर पर हैश होगा */
-      lang: d.lang, created: todayStr(), type: 'normal', coins: 0, earned: 0, withdrawn: 0,
-      streak: 0, lastCheckin: null, captchaDay: todayStr(), captchaCount: 0, ledger: [] };
-    this.saveUser(u); return { ok: true };
-  },
-  login(mobile, password) {
-    const lockKey = 'lock_' + mobile; const st = LS.get(lockKey, { fails: 0, until: 0 });
-    if (Date.now() < st.until) { const m = Math.ceil((st.until - Date.now()) / 60000); return { ok: false, locked: true, msg: 'अकाउंट अस्थायी रूप से लॉक है। ' + m + ' मिनट बाद कोशिश करें।' }; }
-    const u = this.users()[mobile];
-    if (!u) return { ok: false, msg: 'यह नंबर रजिस्टर्ड नहीं है।' };
-    if (u.pass === btoa(unescape(encodeURIComponent(password)))) { LS.del(lockKey); LS.set('session', { mobile, at: Date.now() }); return { ok: true }; }
-    st.fails += 1;
-    let msg;
-    if (st.fails === 1) msg = 'गलत पासवर्ड। (चेतावनी 1)';
-    else if (st.fails === 2) msg = 'गलत पासवर्ड। (चेतावनी 2)';
-    else if (st.fails === 3) msg = 'Security Alert: 3 बार गलत पासवर्ड। अगली गलती पर 30 मिनट का लॉक लगेगा।';
-    else { const mins = st.fails === 4 ? 30 : (st.fails - 4) * 60; st.until = Date.now() + mins * 60000; msg = 'अकाउंट ' + (mins === 30 ? '30 मिनट' : (mins / 60) + ' घंटे') + ' के लिए लॉक हो गया।'; }
-    LS.set(lockKey, st); return { ok: false, locked: st.until > Date.now(), msg };
-  },
-  resetPassword(mobile, pw) { const u = this.users()[mobile]; if (!u) return false; u.pass = btoa(unescape(encodeURIComponent(pw))); this.saveUser(u); LS.del('lock_' + mobile); return true; },
+  /* पुराना पासवर्ड वाला सिस्टम बंद: अब सिर्फ़ Google लॉगिन चलता है (auth.js) */
+  register(d) { return { ok: false, msg: 'अब सिर्फ़ Google से लॉगिन होता है।' }; },
+  login(mobile, password) { return { ok: false, msg: 'अब सिर्फ़ Google से लॉगिन होता है।' }; },
+  resetPassword(mobile, pw) { return false; },
   logout() { LS.del('session'); },
 
   /* Daily check-in. Demo नियम: दिन छूटा तो Day 1 से शुरू (Admin से बदलने योग्य बनाना है) */
@@ -851,20 +830,10 @@ function prfSupport() {
 
 /* STEP H: Security & Privacy (पासवर्ड बदलना), Terms, About */
 function prfSecurity() {
-  prfSheet(`<h3>Security & Privacy</h3><div class="sub">पासवर्ड बदलें</div>
-    <div class="field"><label>अभी का पासवर्ड</label><input id="cOld" type="password" autocomplete="current-password"></div>
-    <div class="field"><label>नया पासवर्ड</label><input id="cNew" type="password" autocomplete="new-password"></div>
-    <div class="field"><label>नया पासवर्ड दोबारा</label><input id="cNew2" type="password" autocomplete="new-password"></div>
-    <div class="err" id="cErr" style="color:var(--danger);font-size:12px;margin-bottom:8px"></div>
-    <button class="btn primary" id="cSave">पासवर्ड बदलें</button>`);
-  $('cSave').onclick = () => {
-    const u = api.currentUser(), enc = (s) => btoa(unescape(encodeURIComponent(s))), o = $('cOld').value, n = $('cNew').value, e = (m) => { $('cErr').textContent = m; };
-    if (u.pass !== enc(o)) return e('अभी का पासवर्ड गलत है।');
-    if (n.length < 8 || passStrength(n) < 4) return e('मज़बूत पासवर्ड चाहिए (8+ अक्षर, बड़ा, छोटा, अंक)।');
-    if (n !== $('cNew2').value) return e('नए पासवर्ड मेल नहीं खाते।');
-    if (n === o) return e('नया पासवर्ड पुराने से अलग हो।');
-    api.resetPassword(u.mobile, n); closeModal(); toast('पासवर्ड बदल गया');
-  };
+  prfSheet(`<h3>Security & Privacy</h3><div class="sub">आपका खाता Google से सुरक्षित है</div>
+    <div class="hint" style="line-height:1.7;margin:10px 0 14px">इस ऐप में अलग पासवर्ड नहीं है, इसलिए पासवर्ड चोरी का डर नहीं। अपने Google खाते का पासवर्ड और 2-Step Verification मज़बूत रखें। UPI PIN या OTP किसी को न बताएँ।</div>
+    <button class="btn primary" id="cOk">ठीक है</button>`);
+  $('cOk').onclick = () => closeModal();
 }
 function prfTerms() {
   prfSheet(`<h3>Terms & Conditions</h3><div class="sub">हर Policy का Version और तारीख यहाँ दिखेगी। अभी सभी Draft हैं और कानूनी जाँच बाकी है, इसलिए पूरा टेक्स्ट नहीं जोड़ा है।</div>` +
