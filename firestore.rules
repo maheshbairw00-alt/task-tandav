@@ -13,15 +13,36 @@ service cloud.firestore {
     function n(d, k) { return d.get(k, 0); }
     /* ऊपरी फ़ील्ड: इन्हीं पर भरोसा है। नीचे का `data` टेक्स्ट सिर्फ़ ऐप का डेटा है, हिसाब का सबूत नहीं */
     function validDoc() {
-      return request.resource.data.keys().hasOnly(['data','ts','name','email','coins','earned','dDay','dEarn','wdReq','wdBack','wdLock'])
+      return request.resource.data.keys().hasOnly(['data','ts','name','email','coins','earned','dDay','dEarn','wdReq','wdBack','wdLock','sv'])
         && request.resource.data.data is string
         && request.resource.data.data.size() < 900000
         && request.resource.data.coins is number && request.resource.data.coins >= 0
         && request.resource.data.earned is number && request.resource.data.earned >= 0;
     }
-    /* यूज़र का अपना बदलाव: Coins सिर्फ़ तीन तरह से बदल सकते हैं - कमाई (एक बार में <=500, दिन में <=1000),
-       निकासी का अनुरोध (Coins कटें, wdReq बढ़े) और Pending अनुरोध रद्द करना (Coins लौटें, wdBack बढ़े) */
+    /* यूज़र अब सीधे coins/earned नहीं बदल सकता (वह काम सिर्फ़ Worker और Admin करते हैं, service account से,
+       जो इन नियमों से बंधा नहीं)। `sv` में Worker रोज़ की सीमा और दोहराव की पहचान रखता है, इसलिए वह भी यूज़र
+       के बदलने से बंद है, वरना सीमा रीसेट करके कमाई दोहराई जा सकती थी। (Firebase Console में 2026-12-07 को
+       लगाई गई असली Rules से मिलाया गया है; नीचे वाले ownerOkOld/createOkOld अब कोई नहीं बुलाता, रिकॉर्ड के लिए रखे हैं) */
     function ownerOk() {
+      let o = resource.data;
+      let w = request.resource.data;
+      return n(w, 'coins') == n(o, 'coins')
+        && n(w, 'earned') == n(o, 'earned')
+        && n(w, 'wdReq') == n(o, 'wdReq')
+        && n(w, 'wdBack') == n(o, 'wdBack')
+        && n(w, 'wdLock') == n(o, 'wdLock')
+        && n(w, 'dDay') == n(o, 'dDay')
+        && n(w, 'dEarn') == n(o, 'dEarn')
+        && w.get('sv', '') == o.get('sv', '');
+    }
+    function createOk() {
+      let w = request.resource.data;
+      return n(w, 'coins') == 0 && n(w, 'earned') == 0
+        && n(w, 'wdReq') == 0 && n(w, 'wdBack') == 0 && n(w, 'wdLock') == 0
+        && n(w, 'dDay') == 0 && n(w, 'dEarn') == 0
+        && !('sv' in w);
+    }
+    function ownerOkOld() {
       let o = resource.data;
       let w = request.resource.data;
       let e = w.earned - o.earned;
@@ -38,7 +59,7 @@ service cloud.firestore {
         && n(w, 'dEarn') == base + e
         && n(w, 'dEarn') <= 1000;
     }
-    function createOk() {
+    function createOkOld() {
       let w = request.resource.data;
       return w.coins <= 400 && w.earned <= 400
         && n(w, 'wdReq') == 0 && n(w, 'wdBack') == 0 && n(w, 'wdLock') == 0
@@ -88,5 +109,10 @@ service cloud.firestore {
       allow read, create: if isAdmin();
       allow update, delete: if false;
     }
+
+    /* नोट: `diamonds/{uid}` और `giftClaims/...` के लिए यहाँ कोई match नहीं है, इसलिए डिफ़ॉल्ट रूप से हर
+       यूज़र के लिए बंद है (Firestore में बिना match के मतलब मना)। सिर्फ़ Worker (service account से, जो
+       इन Rules से बंधा नहीं) उन्हें पढ़-लिख सकता है। अगर असली Console में उनका अपना match जोड़ा गया है,
+       तो यह कॉपी उससे अलग हो सकती है; असली Rules हमेशा Firebase Console में देखें, यह फ़ाइल सिर्फ़ रिकॉर्ड के लिए है। */
   }
 }

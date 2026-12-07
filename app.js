@@ -638,12 +638,14 @@ async function walSubmit() {
   u.ledger.unshift({ id: uid('TXN'), type: 'Withdrawal', coins: -coins, at: now, ref: id });
   api.saveUser(u); closeModal(); walletTab = 'pending'; toast('Request भेज दी गई: ₹' + amt); viewWallet();
 }
-async function walCancel(id) {
+async function walCancel(id, btn) {
   const u = walUser(), w = u.withdrawals.find(x => x.id === id);
   if (!w || w.status !== 'Pending') return toast('यह Request रद्द नहीं हो सकती।');
+  if (btn && btn.disabled) return;                     // दोबारा तेज़ी से दबाने पर दूसरा अनुरोध नहीं जाएगा
   if (!confirm('Request रद्द करें? Coins वापस मिल जाएँगे।')) return;
+  if (btn) btn.disabled = true;
   let sr; try { await srvFlush(); sr = await srvCall('/cancel', { amount: w.amount }); } catch (e) { sr = { ok: false, why: 'net' }; }
-  if (!sr.ok) return toast(sr.why === 'locked' ? 'यह Request अब रद्द नहीं हो सकती (Admin देख चुका है)।' : 'नेट या सर्वर की दिक्कत है। थोड़ी देर बाद फिर कोशिश करें।');
+  if (!sr.ok) { if (btn) btn.disabled = false; return toast(sr.why === 'locked' ? 'यह Request अब रद्द नहीं हो सकती (Admin देख चुका है)।' : 'नेट या सर्वर की दिक्कत है। थोड़ी देर बाद फिर कोशिश करें।'); }
   const now = new Date().toISOString();
   w.status = 'Cancelled'; w.upd = now; w.log.push({ s: 'Cancelled', at: now });
   srvApply(u, sr); u.ledger.unshift({ id: uid('TXN'), type: 'Withdrawal Refund', coins: w.coins, at: now, ref: w.id });
@@ -665,7 +667,7 @@ function viewWallet() {
   document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { walFilter = b.dataset.f; viewWallet(); });
   document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { walMethod = b.dataset.m; viewWallet(); });
   document.querySelectorAll('[data-tx]').forEach(b => b.onclick = () => { const t = walLedger(u).find(x => x.id === b.dataset.tx); if (t) walTxSheet(t, u); });
-  document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => walCancel(b.dataset.cancel));
+  document.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => walCancel(b.dataset.cancel, b));
   $('wdBtn').onclick = walWithdrawSheet;
   if ($('pSave')) $('pSave').onclick = walSavePay;
   if (walletSheet === 'withdraw') { walletSheet = ''; walWithdrawSheet(); }
