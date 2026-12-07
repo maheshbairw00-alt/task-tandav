@@ -1,90 +1,93 @@
-/* ---------- नई हल्की थीम: Aurora (बैंगनी-नीला, शीशे जैसे कार्ड) ---------- */
+/* ---------- थीम: Royal Midnight Sapphire & Emerald-Gold (गहरा नीला, हरा-सुनहरा, शीशे जैसे कार्ड) ---------- */
 :root{
-  --bg:#F1F3FF;--card:#fff;--card2:#F4F2FF;
-  --blue:#6C4DF5;--blue-soft:#EDE9FE;
-  --lav:#ECE8FF;--lav-d:#6C4DF5;
-  --mint:#DCF7EE;--mint-d:#1FA37A;
-  --amber:#FFF3D6;--amber-d:#B7791F;
-  --text:#1F2440;--muted:#6B7090;--line:#E6E9F5;--danger:#E5484D;
-  --shadow:0 8px 22px rgba(80,70,200,.10);--gold:#6C4DF5;--hero:linear-gradient(135deg,#6C4DF5,#2F9BFF);
+  --bg:#0B1120;--card:#162033;--card2:#1B2740;
+  --blue:#2DD4BF;--blue-soft:rgba(45,212,191,.14);
+  --lav:#1B2740;--lav-d:#2DD4BF;
+  --mint:rgba(52,211,153,.15);--mint-d:#34D399;
+  --amber:rgba(251,191,36,.15);--amber-d:#FBBF24;
+  --text:#FFFFFF;--muted:#94A3B8;--line:#26354D;--danger:#F87171;
+  --shadow:0 8px 22px rgba(0,0,0,.38);--gold:#FBBF24;--hero:linear-gradient(135deg,#0F3D3E,#1E293B);
+  --tealg:linear-gradient(135deg,#14B8A6,#0D9488);--goldg:linear-gradient(135deg,#F59E0B,#FBBF24);
 }
-html,body{background:var(--bg);color:var(--text);color-scheme:light}
-body{background:linear-gradient(160deg,#EEF1FF,#F8EEFF 50%,#E8FAFF) fixed}
-body:before,body:after{content:"";position:fixed;border-radius:50%;filter:blur(60px);z-index:-1;pointer-events:none}
-body:before{width:260px;height:260px;background:#B9A6FF;opacity:.55;top:-80px;left:-90px}
-body:after{width:240px;height:240px;background:#7FDCFF;opacity:.45;bottom:80px;right:-90px}
+html,body{background:#0B1120;color:var(--text);color-scheme:dark}
+body{background:radial-gradient(ellipse at 50% -6%,rgba(20,184,166,.30),transparent 58%),#0B1120 fixed;font-family:'Plus Jakarta Sans',system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif}
+body:before,body:after{content:none}
 .app{background:transparent}
-/* कार्ड: शीशे जैसे */
-.card,.tile,.chip,.trow,.fchips button,.menu,.mrow,.gopt,.stp,.pcard,.mcard,.exrow,.rdc,.gbtn,.ic{background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);box-shadow:var(--shadow);color:var(--text)}
+/* कार्ड: गहरे शीशे जैसे */
+.card,.tile,.chip,.trow,.fchips button,.menu,.mrow,.gopt,.stp,.pcard,.mcard,.exrow,.rdc,.ic{background:rgba(22,32,51,.85);border:1px solid #26354D;box-shadow:var(--shadow);color:var(--text)}
 .mrow{box-shadow:none;border:0;border-bottom:1px solid var(--line);background:transparent}
 .menu{overflow:hidden}
-.sheet{background:#fff}
-.field input,.field select,.field textarea,#ans{background:#fff;color:var(--text);border-color:var(--line)}
-.field input:focus,.field select:focus,.field textarea:focus,#ans:focus{background:#fff;border-color:var(--blue);box-shadow:0 0 0 3px rgba(108,77,245,.16)}
-.field input:disabled{background:#EEF0F8;color:var(--muted)}
-.field input::placeholder,.field textarea::placeholder{color:#9aa0bd}
-.row .prefix{color:var(--blue)}
-.seg{background:#E6E9FA}.seg button{color:var(--muted);background:transparent}.seg button.on{background:#fff;color:var(--blue)}
-.cell{background:#fff;color:var(--muted)}.capwrap{background:#F4F2FF}
-.ad{background:#F4F2FF;border-color:var(--line)}.stat div{background:#F4F2FF}
-.toast{background:#1F2440;color:#fff;border:0}
-.bd.rj{background:rgba(229,72,77,.12);color:var(--danger)}
-.trow.badc{background:rgba(229,72,77,.08)}.exwhy.bad{background:rgba(229,72,77,.1)}
-.bar,.meter{background:#E3E6F6}
-/* बटन */
-.btn.primary,.msbtn.claim{background:linear-gradient(135deg,#6C4DF5,#2F9BFF);color:#fff;box-shadow:0 8px 18px rgba(80,70,220,.28)}
-.btn.soft,.pill.ghost{background:var(--blue-soft);color:var(--blue)}
-.pill{background:var(--mint-d);color:#fff}
-.logo,.pavatar{background:linear-gradient(135deg,#7B4DFF,#12C2E9);color:#fff}
+.sheet{background:#111B2E;border-top:1px solid #26354D;color:var(--text)}
+.field input,.field select,.field textarea,#ans{background:#0F1A2E;color:var(--text);border-color:var(--line)}
+.field input:focus,.field select:focus,.field textarea:focus,#ans:focus{background:#0F1A2E;border-color:#2DD4BF;box-shadow:0 0 0 3px rgba(45,212,191,.2)}
+.field input:disabled{background:#131E33;color:var(--muted)}
+.field input::placeholder,.field textarea::placeholder{color:#64748B}
+.field select option{background:#162033;color:#fff}
+.row .prefix{background:rgba(45,212,191,.14);color:#2DD4BF}
+.seg{background:#0F1A2E}.seg button{color:var(--muted);background:transparent}.seg button.on{background:#162033;color:#2DD4BF;box-shadow:0 0 0 1px #2DD4BF55}
+.cell{background:#0F1A2E;color:var(--muted)}.capwrap{background:#0F1A2E;border-color:var(--line)}
+.ad{background:repeating-linear-gradient(45deg,#0F1A2E,#0F1A2E 10px,#121F36 10px,#121F36 20px);border-color:var(--line)}
+.stat div{background:#0F1A2E;color:var(--muted)}
+.toast{background:#1E293B;color:#fff;border:1px solid #2DD4BF}
+.bd.rj{background:rgba(248,113,113,.16);color:var(--danger)}
+.trow.badc{background:rgba(248,113,113,.10)}.exwhy.bad{background:rgba(248,113,113,.14)}
+.bar,.meter{background:#26354D}
+.cmshare{background:#0F1A2E;border-color:var(--line)}
+.cmthumbs button{background:#1E293B}
+/* बटन: फ़िरोज़ी-हरा, गहरा अक्षर */
+.btn.primary,.msbtn.claim{background:var(--tealg);color:#042F2E;font-weight:800;box-shadow:0 8px 18px rgba(20,184,166,.30)}
+.btn.primary:disabled,.msbtn.claim:disabled{box-shadow:none}
+.btn.soft,.pill.ghost,.msbtn.open{background:rgba(45,212,191,.14);color:#2DD4BF}
+.pill{background:var(--tealg);color:#042F2E}
+.pill:disabled{background:#26354D;color:var(--muted)}
+.msbtn.done{background:var(--mint);color:var(--mint-d)}
+.logo,.pavatar{background:linear-gradient(135deg,#14B8A6,#1E3A8A);color:#fff;box-shadow:0 0 14px rgba(45,212,191,.35)}
 /* Home का Coins वाला कार्ड */
-.wallet{background:var(--hero);box-shadow:0 14px 30px rgba(80,70,220,.32);border:0;position:relative;overflow:hidden}
-.wallet:before{content:"";position:absolute;right:-30px;top:-30px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.18)}
-.wallet:after{content:"";position:absolute;right:40px;bottom:-55px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.12)}
+.wallet{background:var(--hero);box-shadow:0 0 22px rgba(45,212,191,.20),0 14px 30px rgba(0,0,0,.4);border:1px solid #2DD4BF;position:relative;overflow:hidden;color:#fff}
+.wallet:before{content:"";position:absolute;right:-30px;top:-30px;width:130px;height:130px;border-radius:50%;background:rgba(45,212,191,.12)}
+.wallet:after{content:"";position:absolute;right:40px;bottom:-55px;width:110px;height:110px;border-radius:50%;background:rgba(251,191,36,.08)}
 .wallet>*{position:relative;z-index:1}
-.wallet .btns button{background:rgba(255,255,255,.22);color:#fff}
-.wallet .btns button.w{background:#fff;color:#5B3DF5}
-/* Explore की रंगीन टाइलें */
-.c1{background:#EDE9FE;color:#6C4DF5}.c2{background:#E0F2FE;color:#0EA5E9}.c3{background:#DCFCE7;color:#16A34A}.c4{background:#FFF1E6;color:#F97316}.c5{background:#FCE7F3;color:#EC4899}
-.mico,.exico,.prico,.mrow .mi{background:var(--blue-soft);color:var(--blue)}
-.creator{background:linear-gradient(135deg,#7B4DFF,#2F9BFF)}
-.sec h2 a{color:var(--blue)}
-.checkin .day{background:#DCF7EE;color:var(--mint-d)}
-.demo-tag,.demo-bar{background:#EDE9FE;color:var(--blue)}
-.dcard.so{background:linear-gradient(135deg,#FF7A45,#FFB347)}
-.dcard.pg{background:linear-gradient(135deg,#7B4DFF,#2F9BFF)}
-.gopt:active{background:#F4F2FF}
+.wallet .btns button{background:rgba(255,255,255,.12);color:#fff}
+.wallet .btns button.w{background:var(--tealg);color:#042F2E;font-weight:800}
+/* Explore की टाइलें */
+.c1{background:rgba(129,140,248,.16);color:#A5B4FC}.c2{background:rgba(56,189,248,.16);color:#7DD3FC}.c3{background:rgba(52,211,153,.16);color:#6EE7B7}.c4{background:rgba(251,191,36,.16);color:#FBBF24}.c5{background:rgba(244,114,182,.16);color:#F9A8D4}
+.mico,.exico,.prico,.mrow .mi,.msico{background:rgba(45,212,191,.14);color:#2DD4BF}
+.creator{background:linear-gradient(135deg,#14B8A6,#1E3A8A)}
+.sec h2 a{color:#2DD4BF}
+.checkin .day{background:rgba(251,191,36,.16);color:#FBBF24;box-shadow:0 0 12px rgba(251,191,36,.18)}
+.demo-tag,.demo-bar{background:rgba(251,191,36,.16);color:#FBBF24}
+.dcard.so{background:linear-gradient(135deg,#B45309,#F59E0B)}
+.dcard.pg{background:linear-gradient(135deg,#0D9488,#1E293B)}
+.gopt:active{background:#1B2740}
 .hrow b,.kv b{color:var(--text)}
-.ic .dot{box-shadow:0 0 0 2px #fff}
-a{color:var(--blue)}
-::selection{background:rgba(108,77,245,.25)}
-.ntf{padding-left:10px;border-left:3px solid transparent}.ntf.un{border-left-color:var(--blue)}
+.ic .dot{box-shadow:0 0 0 2px #0B1120}
+a{color:#2DD4BF}
+::selection{background:rgba(45,212,191,.30)}
+.ntf{padding-left:10px;border-left:3px solid transparent}.ntf.un{border-left-color:#2DD4BF}
 [hidden]{display:none!important}
 /* आइकन का आकार */
 .tile .e{font-size:22px}
 .gopt{font-size:30px;display:flex;align-items:center;justify-content:center}
 .gtarget{font-size:80px;display:flex;justify-content:center}.gtarget .gsym{width:1em;height:1em}
+.gbtn{background:#fff;color:#1F2937;border:1.5px solid #fff;box-shadow:var(--shadow)}
 .gbtn .gmark{color:#fff}
 .mrow .ar{color:var(--muted)}
 .mrow .mi .ico{width:1.1em;height:1.1em}
 /* Super Offer */
 .so-h{font-size:26px;font-weight:800;margin:14px 2px 2px}.so-s{color:var(--muted);margin:0 2px 14px;font-size:14px}
-.so-card{display:flex;gap:14px;background:rgba(255,255,255,.85);border:1px solid #fff;box-shadow:var(--shadow);border-radius:18px;padding:16px;margin-bottom:12px}
-.so-card.lock{opacity:.75}.so-n{flex:none;width:44px;height:44px;border-radius:50%;background:#6C4DF5;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:18px}
-.so-card.ok .so-n{background:#22c55e}.so-card.lock .so-n{background:#A9B0D8}
+.so-card{display:flex;gap:14px;background:rgba(22,32,51,.85);border:1px solid #26354D;box-shadow:var(--shadow);border-radius:18px;padding:16px;margin-bottom:12px}
+.so-card.lock{opacity:.7}.so-n{flex:none;width:44px;height:44px;border-radius:50%;background:var(--tealg);color:#042F2E;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:18px}
+.so-card.ok .so-n{background:var(--goldg);color:#1E1B18}.so-card.lock .so-n{background:#26354D;color:#94A3B8}
 .so-x{flex:1}.so-x b{display:block;font-size:17px}.so-x small{display:block;color:var(--muted);margin:4px 0 8px;font-size:13px}
-.so-st{color:#0EA5E9;font-weight:700;font-size:15px}.so-st.lk{color:#8A92B8}.so-b{padding:10px 14px}
-/* ---- नीचे के बटन: तैरती पट्टी, हर बटन का अपना रंग ---- */
-.nav{left:50%;bottom:calc(10px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:456px;border:0;border-radius:24px;background:rgba(255,255,255,.94);box-shadow:0 12px 30px rgba(80,70,200,.25);padding:8px 6px;backdrop-filter:blur(10px)}
-.nav button{background:none;gap:3px;font-weight:700;color:var(--c,#6B7090)}
-.nav button span{width:46px;height:34px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c);transition:.2s}
+.so-st{color:#2DD4BF;font-weight:700;font-size:15px}.so-st.lk{color:#64748B}.so-b{padding:10px 14px}
+/* ---- नीचे के बटन: तैरती गोली जैसी पट्टी ---- */
+.nav{left:50%;bottom:calc(10px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:456px;border:1px solid #26354D;border-radius:999px;background:rgba(17,24,39,.92);box-shadow:0 12px 30px rgba(0,0,0,.5);padding:8px 8px;backdrop-filter:blur(12px)}
+.nav button{background:none;gap:3px;font-weight:700;color:#94A3B8}
+.nav button span{width:46px;height:34px;border-radius:999px;display:grid;place-items:center;background:transparent;color:#94A3B8;transition:.2s}
 .nav button span svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.nav button.on{color:var(--c)}
-.nav button.on span{background:var(--g);color:#fff;box-shadow:0 6px 12px color-mix(in srgb,var(--c) 40%,transparent);transform:none}
-.nav button[data-nav=home]{--c:#7B4DFF;--g:linear-gradient(135deg,#7B4DFF,#A77BFF)}
-.nav button[data-nav=tasks]{--c:#00A383;--g:linear-gradient(135deg,#00B894,#3DDBB0)}
-.nav button[data-nav=wallet]{--c:#F0702E;--g:linear-gradient(135deg,#FF7A45,#FFB347)}
-.nav button[data-nav=profile]{--c:#1E7BF0;--g:linear-gradient(135deg,#1E7BF0,#12C2E9)}
+.nav button.on{color:#2DD4BF}
+.nav button.on span{background:var(--tealg);color:#042F2E;box-shadow:0 0 14px rgba(45,212,191,.45);transform:none}
 .page{padding-bottom:110px}
-/* Masti Zone पट्टी: गहरी की जगह चटक रंग */
-.mzone{background:linear-gradient(135deg,#7B4DFF,#4F6BFF 55%,#12B5E5)}
-.mzone:before{background:radial-gradient(circle at 20% 30%,rgba(255,255,255,.28),transparent 40%),radial-gradient(circle at 80% 70%,rgba(255,255,255,.2),transparent 40%)}
+/* Masti Zone पट्टी */
+.mzone{background:linear-gradient(135deg,#0F3D3E,#1E3A5F 55%,#1E293B);border:1px solid rgba(45,212,191,.45);box-shadow:0 0 18px rgba(45,212,191,.15)}
+.mzone:before{background:radial-gradient(circle at 20% 30%,rgba(45,212,191,.22),transparent 42%),radial-gradient(circle at 80% 70%,rgba(251,191,36,.16),transparent 42%)}
